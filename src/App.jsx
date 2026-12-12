@@ -1,0 +1,611 @@
+import { useEffect, useState } from 'react';
+import confetti from 'canvas-confetti';
+import { CHORE_CATALOG, getDefaultState } from './data/choreCatalog';
+import { loadState, saveState } from './services/storage';
+import { fmt } from './utils/qr';
+import TopBar from './components/TopBar';
+import ProfileSwitcher from './components/ProfileSwitcher';
+import KidDashboard from './components/KidDashboard';
+import TeenDashboard from './components/TeenDashboard';
+import ParentHub from './components/ParentHub';
+import SuperAdmin from './components/SuperAdmin';
+import ShareModal from './components/ShareModal';
+
+export default function App() {
+  const [state, setState] = useState(loadState);
+  const [activeView, setActiveView] = useState('switcher');
+  const [activeMemberId, setActiveMemberId] = useState(null);
+  const [parentUnlocked, setParentUnlocked] = useState(false);
+
+  const [modal, setModal] = useState(null); // 'pin' | 'kidcode' | 'share' | 'notifs' | 'photo' | 'reject' | 'transfer'
+  const [modalCtx, setModalCtx] = useState(null);
+  const [inputVal, setInputVal] = useState('');
+  const [proofUrl, setProofUrl] = useState(null);
+  const [toasts, setToasts] = useState([]);
+
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  useEffect(() => {
+    const syncHash = () => {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#profile=')) {
+        const id = hash.replace('#profile=', '').trim();
+        if (state.members.some((m) => m.id === id)) {
+          setActiveMemberId(id);
+          setActiveView('member');
+        }
+      }
+    };
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, [state.members]);
+
+  const toast = (msg, tone = 'indigo') => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id, msg, tone }]);
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3500);
+  };
+
+  const fire = () => confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
+
+  const selectMember = (id) => {
+    setActiveMemberId(id);
+    setActiveView('member');
+    window.location.hash = `profile=${id}`;
+  };
+
+  const handleNav = (target) => {
+    if (target === 'parent' && !parentUnlocked) {
+      setInputVal('');
+      setModal('pin');
+      return;
+    }
+    setActiveView(target);
+  };
+
+  const finalizeChore = (choreId, proof = null) => {
+    setState((prev) => {
+      const chore = prev.chores.find((c) => c.id === choreId);
+      const kid = prev.members.find((m) => m.id === chore?.assignedTo);
+      return {
+        ...prev,
+        chores: prev.chores.map((c) => (c.id === choreId ? { ...c, status: 'pending_approval', proofUrl: proof, rejectionReason: '' } : c)),
+        notifications: [
+          { id: `n-${Date.now()}`, text: `${kid ? kid.name : 'Child'} completed "${chore?.title}" (awaiting approval).`, time: 'Just now', read: false },
+          ...prev.notifications,
+        ],
+      };
+    });
+    fire();
+    toast('Nice job! Sent to Parent Hub for approval.', 'emerald');
+  };
+
+  const handleCompleteChore = (choreId) => {
+    const chore = state.chores.find((c) => c.id === choreId);
+    if (!chore) return;
+    if (chore.photoRequired) {
+      setProofUrl(null);
+      setModalCtx(chore);
+      setModal('photo');
+    } else {
+      finalizeChore(choreId, null);
+    }
+  };
+
+  const handleApproveChore = (choreId) => {
+    const chore = state.chores.find((c) => c.id === choreId);
+    if (!chore) return;
+    setState((prev) => {
+      const kid = prev.members.find((m) => m.id === chore.assignedTo);
+      return {
+        ...prev,
+        chores: prev.chores.map((c) => (c.id === choreId ? { ...c, status: 'approved' } : c)),
+        members: prev.members.map((m) =>
+          m.id === chore.assignedTo
+            ? {
+                ...m,
+                balance: +(m.balance + chore.reward).toFixed(2),
+                monthlyEarned: +(m.monthlyEarned + chore.reward).toFixed(2),
+                creditScore: m.ageGroup === 'teen' ? Math.min(850, m.creditScore + 5) : m.creditScore,
+              }
+            : m
+        ),
+        transactions:
+          chore.reward > 0 && kid
+            ? [{ id: `t-${Date.now()}`, memberId: kid.id, type: 'chore_payout', amount: chore.reward, note: `Approved: ${chore.title}`, date: 'Just now' }, ...prev.transactions]
+            : prev.transactions,
+        notifications: [
+          { id: `n-${Date.now()}`, text: `Approved "${chore.title}" (+${fmt(chore.reward)}) for ${kid ? kid.name : 'child'}.`, time: 'Just now', read: false },
+          ...prev.notifications,
+        ],
+      };
+    });
+    fire();
+    toast(`Approved & paid ${fmt(chore.reward)}!`, 'emerald');
+  };
+
+  const activeMember = state.members.find((m) => m.id === activeMemberId) || state.members[0];
+  const isDark = activeView === 'member' && activeMember?.ageGroup === 'teen';
+  const unreadCount = state.notifications.filter((n) => !n.read).length;
+
+  return (
+    <>
+      <TopBar
+        activeView={activeView}
+        isDark={isDark}
+        unreadCount={unreadCount}
+        onNav={handleNav}
+        onOpenShare={() => setModal('share')}
+        onOpenNotifs={() => {
+          setState((prev) => ({ ...prev, notifications: prev.notifications.map((n) => ({ ...n, read: true })) }));
+          setModal('notifs');
+        }}
+      />
+
+      {activeView === 'switcher' && (
+        <ProfileSwitcher
+          familyName={state.familyName}
+          members={state.members}
+          onSelectMember={selectMember}
+          onOpenParent={() => handleNav('parent')}
+          onOpenKidCode={() => {
+            setInputVal('');
+            setModal('kidcode');
+          }}
+        />
+      )}
+
+      {activeView === 'member' && activeMember && (
+        activeMember.ageGroup === 'teen' ? (
+          <TeenDashboard
+            member={activeMember}
+            chores={state.chores}
+            transactions={state.transactions}
+            moneyTips={state.moneyTips}
+            weeklyInterestRate={state.weeklyInterestRate}
+            onCompleteChore={handleCompleteChore}
+            onUpdateSplit={(memberId, key, val) => {
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.map((m) => {
+                  if (m.id !== memberId) return m;
+                  const next = { ...m.splits, [key]: val };
+                  next.give = Math.max(0, 100 - next.spend - next.save);
+                  return { ...m, splits: next };
+                }),
+              }));
+            }}
+            onRequestLoan={(memberId) => {
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.map((m) =>
+                  m.id === memberId ? { ...m, balance: +(m.balance + 5).toFixed(2), loans: [...m.loans, { id: `l-${Date.now()}`, remaining: 5 }] } : m
+                ),
+                transactions: [{ id: `t-${Date.now()}`, memberId, type: 'loan_disbursement', amount: 5, note: '0% Parent Micro-Loan', date: 'Just now' }, ...prev.transactions],
+              }));
+              toast('$5.00 0% Micro-Loan credited!', 'emerald');
+            }}
+            onRepayLoan={(memberId) => {
+              const m = state.members.find((x) => x.id === memberId);
+              if (!m || m.balance < 2) {
+                toast('Need at least $2.00 balance to repay.', 'amber');
+                return;
+              }
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.map((x) => {
+                  if (x.id !== memberId) return x;
+                  let paid = false;
+                  const loans = x.loans.map((l) => {
+                    if (!paid && l.remaining > 0) {
+                      paid = true;
+                      return { ...l, remaining: +(l.remaining - Math.min(2, l.remaining)).toFixed(2) };
+                    }
+                    return l;
+                  });
+                  return { ...x, balance: +(x.balance - 2).toFixed(2), creditScore: Math.min(850, x.creditScore + 10), loans };
+                }),
+                transactions: [{ id: `t-${Date.now()}`, memberId, type: 'loan_repayment', amount: -2, note: 'Micro-Loan Repayment (+10 Credit Score)', date: 'Just now' }, ...prev.transactions],
+              }));
+              toast('Repaid $2.00! Credit Score +10.', 'emerald');
+            }}
+          />
+        ) : (
+          <KidDashboard
+            member={activeMember}
+            chores={state.chores}
+            transactions={state.transactions}
+            moneyTips={state.moneyTips}
+            weeklyInterestRate={state.weeklyInterestRate}
+            onCompleteChore={handleCompleteChore}
+            onTransferGoal={(memberId, goalId) => {
+              setModalCtx({ memberId, goalId });
+              setInputVal('1.00');
+              setModal('transfer');
+            }}
+          />
+        )
+      )}
+
+      {activeView === 'parent' && (
+        <ParentHub
+          state={state}
+          onSelectMember={selectMember}
+          onApproveChore={handleApproveChore}
+          onRejectChore={(choreId) => {
+            setModalCtx(state.chores.find((c) => c.id === choreId));
+            setInputVal('');
+            setModal('reject');
+          }}
+          onAddChore={({ title, assignedTo, reward, photoRequired, tier, frequency }) => {
+            setState((prev) => ({
+              ...prev,
+              chores: [
+                {
+                  id: `c-${Date.now()}`,
+                  assignedTo,
+                  title,
+                  tier: tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit'),
+                  frequency: frequency || 'Weekly',
+                  reward,
+                  photoRequired,
+                  status: 'open',
+                  proofUrl: null,
+                  rejectionReason: '',
+                },
+                ...prev.chores,
+              ],
+            }));
+            toast('Chore assigned!', 'emerald');
+          }}
+          onLoadPack={(memberId) => {
+            const starter = [
+              CHORE_CATALOG.find((c) => c.title.includes('Make Bed')),
+              CHORE_CATALOG.find((c) => c.title.includes('Dishwasher')),
+              CHORE_CATALOG.find((c) => c.title.includes('Trash')),
+              CHORE_CATALOG.find((c) => c.title.includes('Laundry')),
+              CHORE_CATALOG.find((c) => c.title.includes('Vacuum')),
+            ].filter(Boolean);
+            setState((prev) => ({
+              ...prev,
+              chores: [
+                ...starter.map((item, idx) => ({
+                  id: `c-${Date.now()}-${idx}`,
+                  assignedTo: memberId,
+                  title: item.title,
+                  tier: item.tier,
+                  frequency: item.frequency,
+                  reward: item.reward,
+                  photoRequired: item.photoRequired,
+                  status: 'open',
+                  proofUrl: null,
+                  rejectionReason: '',
+                })),
+                ...prev.chores,
+              ],
+            }));
+            toast('Loaded $5.00/wk ($20/mo) chore pack!', 'emerald');
+          }}
+          onSetInterestRate={(val) => setState((prev) => ({ ...prev, weeklyInterestRate: val }))}
+          onPayInterest={() => {
+            const rate = state.weeklyInterestRate / 100;
+            let totalPaid = 0;
+            const newTx = [];
+            const members = state.members.map((m) => {
+              let kidInt = 0;
+              const goals = m.goals.map((g) => {
+                const earn = +(g.saved * rate).toFixed(2);
+                kidInt += earn;
+                return { ...g, saved: +(g.saved + earn).toFixed(2) };
+              });
+              if (kidInt > 0) {
+                totalPaid += kidInt;
+                newTx.push({ id: `t-${Date.now()}-${m.id}`, memberId: m.id, type: 'interest', amount: +kidInt.toFixed(2), note: `Weekly ${state.weeklyInterestRate}% Compound Interest`, date: 'Just now' });
+              }
+              return { ...m, goals };
+            });
+            setState((prev) => ({
+              ...prev,
+              members,
+              transactions: [...newTx, ...prev.transactions],
+              notifications: [{ id: `n-${Date.now()}`, text: `Paid ${fmt(totalPaid)} in weekly compound interest!`, time: 'Just now', read: false }, ...prev.notifications],
+            }));
+            fire();
+            toast(`Paid ${fmt(totalPaid)} in weekly interest!`, 'emerald');
+          }}
+          onToggleAgeGroup={(memberId, ageGroup) => {
+            setState((prev) => ({
+              ...prev,
+              members: prev.members.map((m) => (m.id === memberId ? { ...m, ageGroup } : m)),
+            }));
+            toast(`Updated mode to ${ageGroup === 'teen' ? 'Teen Fintech' : 'Kid Mode'}!`, 'indigo');
+          }}
+          onAddKid={({ name, age, ageGroup }) => {
+            setState((prev) => ({
+              ...prev,
+              members: [
+                ...prev.members,
+                {
+                  id: `kid-${name.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36).slice(-3)}`,
+                  name,
+                  age,
+                  ageGroup,
+                  avatar: ageGroup === 'teen' ? '🎧' : '🌟',
+                  kidCode: String(Math.floor(1000 + Math.random() * 9000)),
+                  balance: 0,
+                  monthlyEarned: 0,
+                  monthlyTarget: 20,
+                  creditScore: 680,
+                  splits: { spend: 50, save: 40, give: 10 },
+                  goals: [{ id: `g-${Date.now()}`, title: 'First Savings Goal', target: 20, saved: 0, emoji: '🎯' }],
+                  loans: [],
+                },
+              ],
+            }));
+            toast(`Added ${name}!`, 'emerald');
+          }}
+          onOpenShare={() => setModal('share')}
+          onPrintFridge={() => window.print()}
+        />
+      )}
+
+      {activeView === 'admin' && (
+        <SuperAdmin
+          state={state}
+          onPublishTip={(tip) => {
+            setState((prev) => ({ ...prev, moneyTips: [{ id: `tip-${Date.now()}`, ...tip }, ...prev.moneyTips] }));
+            toast('Money Tip published!', 'emerald');
+          }}
+          onResetDemo={() => {
+            setState(getDefaultState());
+            toast('Demo data restored.', 'indigo');
+          }}
+          onToast={toast}
+        />
+      )}
+
+      {/* Printable Weekly Fridge Sheet */}
+      <div className="print-only p-8 max-w-4xl mx-auto">
+        <div className="border-b-2 border-slate-800 pb-4 mb-6 flex justify-between items-end">
+          <div>
+            <h1 className="text-2xl font-extrabold">{state.familyName} — Weekly Fridge Chore Chart</h1>
+            <p className="text-sm text-slate-600">$20/Kid/Month ($5.00/Week) Allowance Economy</p>
+          </div>
+          <div className="text-right text-xs text-slate-500">Tier 1 Daily: $0.30 · Tier 2 Weekly: $0.75 · Tier 3 Weekend: $1.25</div>
+        </div>
+        {state.members.map((m) => (
+          <div key={m.id} className="mb-6 border border-slate-300 rounded-xl p-4">
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-lg font-bold">{m.avatar} {m.name} (Age {m.age}) — Kid Code: {m.kidCode}</h2>
+              <span className="text-sm font-semibold">Monthly Progress: {fmt(m.monthlyEarned)} / {fmt(m.monthlyTarget)}</span>
+            </div>
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="border-b border-slate-300 text-left">
+                  <th className="py-1.5">Chore</th>
+                  <th className="py-1.5">Frequency</th>
+                  <th className="py-1.5">Reward</th>
+                  <th className="py-1.5 text-center">M T W T F S S</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.chores.filter((c) => c.assignedTo === m.id).map((c) => (
+                  <tr key={c.id} className="border-b border-slate-200">
+                    <td className="py-2">{c.title}</td>
+                    <td className="py-2">{c.frequency}</td>
+                    <td className="py-2 font-mono-num">{fmt(c.reward)}</td>
+                    <td className="py-2 text-center tracking-widest">☐ ☐ ☐ ☐ ☐ ☐ ☐</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+
+      {/* Modals */}
+      {modal === 'share' && <ShareModal members={state.members} onClose={() => setModal(null)} onToast={toast} />}
+
+      {modal === 'pin' && (
+        <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-bold mb-2">Parent Hub Access</h3>
+            <p className="text-sm text-slate-600 mb-4">Enter your 4-digit Parent PIN (default: <code>1234</code>).</p>
+            <input
+              autoFocus
+              type="password"
+              maxLength={4}
+              value={inputVal}
+              onChange={(e) => setInputVal(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && inputVal === state.parentPin) {
+                  setParentUnlocked(true);
+                  setActiveView('parent');
+                  setModal(null);
+                }
+              }}
+              className="w-full text-center text-2xl tracking-[0.5em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4"
+            />
+            <button
+              onClick={() => {
+                if (inputVal === state.parentPin) {
+                  setParentUnlocked(true);
+                  setActiveView('parent');
+                  setModal(null);
+                } else {
+                  toast('Incorrect PIN (hint: 1234)', 'rose');
+                }
+              }}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl"
+            >
+              Unlock Parent Hub
+            </button>
+          </div>
+        </div>
+      )}
+
+      {modal === 'kidcode' && (
+        <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-bold mb-2">Enter 4-Digit Kid Code</h3>
+            <p className="text-sm text-slate-600 mb-4">Mark: <code>4021</code> · Agata: <code>8819</code></p>
+            <input autoFocus type="text" maxLength={4} value={inputVal} onChange={(e) => setInputVal(e.target.value)} className="w-full text-center text-2xl tracking-[0.4em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4" />
+            <button
+              onClick={() => {
+                const m = state.members.find((x) => x.kidCode === inputVal.trim());
+                if (m) {
+                  setModal(null);
+                  selectMember(m.id);
+                } else {
+                  toast('No kid profile matches that code.', 'rose');
+                }
+              }}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl"
+            >
+              Open My Dashboard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {modal === 'photo' && modalCtx && (
+        <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <h3 className="text-lg font-bold mb-2">📸 Photo Proof Required</h3>
+            <p className="text-sm text-slate-600 mb-4">Upload a photo showing <strong>{modalCtx.title}</strong> is complete.</p>
+            <label className="block border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-emerald-500 mb-4">
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setProofUrl(reader.result);
+                  reader.readAsDataURL(f);
+                }}
+              />
+              {proofUrl ? <img src={proofUrl} alt="Preview" className="max-h-40 mx-auto rounded-lg" /> : <span className="text-sm text-slate-500">Tap to choose a photo</span>}
+            </label>
+            <div className="flex gap-2">
+              <button
+                onClick={() =>
+                  setProofUrl(
+                    'data:image/svg+xml;utf8,' +
+                      encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160"><rect width="320" height="160" fill="#ecfdf5"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#065f46" font-weight="bold">✓ Photo Proof Attached</text></svg>')
+                  )
+                }
+                className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-sm"
+              >
+                Use Sample Snapshot
+              </button>
+              <button
+                disabled={!proofUrl}
+                onClick={() => {
+                  finalizeChore(modalCtx.id, proofUrl);
+                  setModal(null);
+                }}
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm disabled:opacity-40"
+              >
+                Submit Chore
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modal === 'reject' && modalCtx && (
+        <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <h3 className="text-lg font-bold mb-2">Return Chore for Redo</h3>
+            <p className="text-sm text-slate-600 mb-3">What needs a quick fix on <strong>{modalCtx.title}</strong>?</p>
+            <input value={inputVal} onChange={(e) => setInputVal(e.target.value)} type="text" placeholder="e.g., Please pick up socks too" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-4" />
+            <button
+              onClick={() => {
+                if (!inputVal.trim()) return;
+                setState((prev) => ({
+                  ...prev,
+                  chores: prev.chores.map((c) => (c.id === modalCtx.id ? { ...c, status: 'rejected', rejectionReason: inputVal.trim() } : c)),
+                }));
+                setModal(null);
+                toast('Chore returned with feedback.', 'amber');
+              }}
+              className="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-xl text-sm"
+            >
+              Return Chore
+            </button>
+          </div>
+        </div>
+      )}
+
+      {modal === 'transfer' && modalCtx && (
+        <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-bold mb-2">Move to Savings Goal</h3>
+            <input value={inputVal} onChange={(e) => setInputVal(e.target.value)} type="number" step="0.25" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
+            <button
+              onClick={() => {
+                const amt = parseFloat(inputVal);
+                const m = state.members.find((x) => x.id === modalCtx.memberId);
+                if (!m || isNaN(amt) || amt <= 0 || amt > m.balance) {
+                  toast('Enter an amount within your balance.', 'rose');
+                  return;
+                }
+                setState((prev) => ({
+                  ...prev,
+                  members: prev.members.map((x) =>
+                    x.id === modalCtx.memberId
+                      ? {
+                          ...x,
+                          balance: +(x.balance - amt).toFixed(2),
+                          goals: x.goals.map((g) => (g.id === modalCtx.goalId ? { ...g, saved: +(g.saved + amt).toFixed(2) } : g)),
+                        }
+                      : x
+                  ),
+                  transactions: [{ id: `t-${Date.now()}`, memberId: modalCtx.memberId, type: 'savings_transfer', amount: -amt, note: 'Saved toward goal', date: 'Just now' }, ...prev.transactions],
+                }));
+                fire();
+                setModal(null);
+                toast(`Moved ${fmt(amt)} to Savings Goal!`, 'emerald');
+              }}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm"
+            >
+              Confirm Transfer
+            </button>
+          </div>
+        </div>
+      )}
+
+      {modal === 'notifs' && (
+        <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold">🔔 Notifications</h3>
+              <button onClick={() => setModal(null)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <div className="divide-y divide-slate-100">
+              {state.notifications.map((n) => (
+                <div key={n.id} className="py-2.5 text-sm">
+                  <div className="text-slate-800">{n.text}</div>
+                  <div className="text-xs text-slate-400">{n.time}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm">
+        {toasts.map((t) => (
+          <div key={t.id} className="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium">
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

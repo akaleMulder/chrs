@@ -1,0 +1,10 @@
+{
+  "name": "Family Ledger v2.0",
+  "short_name": "Family Ledger",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFDF9",
+  "theme_color": "#10B981",
+  "description": "Kids' chore, allowance ($20/mo), and financial literacy tracker."
+}
