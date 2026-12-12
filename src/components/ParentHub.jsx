@@ -2,11 +2,27 @@ import { useState } from 'react';
 import { CHORE_CATALOG } from '../data/choreCatalog';
 import { fmt } from '../utils/qr';
 
+const STATUS_STYLE = {
+  open: 'bg-sky-100 text-sky-800',
+  pending_approval: 'bg-amber-100 text-amber-800',
+  approved: 'bg-emerald-100 text-emerald-800',
+  rejected: 'bg-rose-100 text-rose-800',
+};
+
+const STATUS_TEXT = {
+  open: 'To Do',
+  pending_approval: 'In Review',
+  approved: 'Paid ✓',
+  rejected: 'Needs Redo',
+};
+
 export default function ParentHub({
   state,
   onSelectMember,
   onApproveChore,
   onRejectChore,
+  onDeleteChore,
+  onReopenChore,
   onApproveCashOut,
   onDeclineCashOut,
   onAddChore,
@@ -25,6 +41,7 @@ export default function ParentHub({
   const [tab, setTab] = useState('overview');
   const [title, setTitle] = useState('');
   const [kidId, setKidId] = useState(state.members[0]?.id || '');
+  const [choreFilterKid, setChoreFilterKid] = useState('all');
   const [reward, setReward] = useState('0.75');
   const [photoRequired, setPhotoRequired] = useState(false);
   const [requireApproval, setRequireApproval] = useState(true);
@@ -38,14 +55,19 @@ export default function ParentHub({
   const [newKidAge, setNewKidAge] = useState('10');
   const [newKidMode, setNewKidMode] = useState('kid');
 
+  const selectedKid = state.members.find((m) => m.id === kidId) || state.members[0];
   const pending = state.chores.filter((c) => c.status === 'pending_approval');
   const pendingCash = state.payoutRequests.filter((r) => r.status === 'pending');
   const activeInvs = state.investments.filter((i) => i.status === 'active');
 
+  const filteredChores = choreFilterKid === 'all'
+    ? state.chores
+    : state.chores.filter((c) => c.assignedTo === choreFilterKid);
+
   const tabs = [
     { id: 'overview', label: 'Budget & Overview' },
     { id: 'approvals', label: `Approvals (${pending.length + pendingCash.length})` },
-    { id: 'chores', label: 'Chore Catalog' },
+    { id: 'chores', label: `Chores & Assign (${state.chores.length})` },
     { id: 'bank', label: 'Bank & Interest' },
     { id: 'kids', label: 'Kids & Settings' },
   ];
@@ -95,6 +117,10 @@ export default function ParentHub({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {state.members.map((m) => {
             const pct = Math.min(100, Math.round((m.monthlyEarned / m.monthlyTarget) * 100));
+            const kidChores = state.chores.filter((c) => c.assignedTo === m.id);
+            const openCount = kidChores.filter((c) => c.status === 'open' || c.status === 'rejected').length;
+            const reviewCount = kidChores.filter((c) => c.status === 'pending_approval').length;
+            const paidCount = kidChores.filter((c) => c.status === 'approved').length;
             return (
               <div key={m.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-3">
@@ -123,8 +149,21 @@ export default function ParentHub({
                   <span>$20/Mo Budget Pacing</span>
                   <span className="font-mono-num">{fmt(m.monthlyEarned)} / {fmt(m.monthlyTarget)} ({pct}%)</span>
                 </div>
-                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-4">
                   <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold">{openCount} To Do</span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">{reviewCount} In Review</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">{paidCount} Paid</span>
+                  </div>
+                  <button
+                    onClick={() => { setChoreFilterKid(m.id); setKidId(m.id); setTab('chores'); }}
+                    className="text-indigo-600 hover:text-indigo-800 font-bold"
+                  >
+                    Manage Chores →
+                  </button>
                 </div>
               </div>
             );
@@ -194,6 +233,7 @@ export default function ParentHub({
 
       {tab === 'chores' && (
         <div className="space-y-6">
+          {/* Custom Chore Creator */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
@@ -211,7 +251,7 @@ export default function ParentHub({
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input value={title} onChange={(e) => setTitle(e.target.value)} type="text" placeholder="Chore title..." className="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               <select value={kidId} onChange={(e) => setKidId(e.target.value)} className="border border-slate-300 rounded-xl px-3 py-2 text-sm">
-                {state.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                {state.members.map((m) => <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>)}
               </select>
               <input value={reward} onChange={(e) => setReward(e.target.value)} type="number" step="0.05" className="border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
             </div>
@@ -227,33 +267,144 @@ export default function ParentHub({
               <button
                 onClick={() => {
                   if (!title.trim()) return;
-                  onAddChore({ title: title.trim(), assignedTo: kidId, reward: parseFloat(reward) || 0, photoRequired, requireApproval });
+                  onAddChore({ title: title.trim(), assignedTo: selectedKid?.id || kidId, reward: parseFloat(reward) || 0, photoRequired, requireApproval });
                   setTitle('');
                 }}
                 className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
               >
-                Add Chore
+                Assign to {selectedKid?.name || 'Kid'}
               </button>
             </div>
           </div>
 
+          {/* Assigned Chores by Kid */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-            <h3 className="font-bold text-slate-900 mb-3">28 Suggested $20/Mo Chores Catalog</h3>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Assigned Chores ({filteredChores.length})</h3>
+                <p className="text-xs text-slate-500">Track who has each chore, re-open completed chores, or remove chores.</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  onClick={() => setChoreFilterKid('all')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${choreFilterKid === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                >
+                  All Kids ({state.chores.length})
+                </button>
+                {state.members.map((m) => {
+                  const count = state.chores.filter((c) => c.assignedTo === m.id).length;
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => setChoreFilterKid(m.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${choreFilterKid === m.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                    >
+                      {m.avatar} {m.name} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {filteredChores.length === 0 ? (
+              <div className="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">
+                No chores assigned {choreFilterKid === 'all' ? 'yet' : 'to this child yet'}. Use the form above or click Assign in the catalog below.
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                {filteredChores.map((c) => {
+                  const kid = state.members.find((m) => m.id === c.assignedTo);
+                  return (
+                    <div key={c.id} className="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="text-xl shrink-0">{kid ? kid.avatar : '👤'}</span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 truncate">{c.title}</div>
+                          <div className="text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span className="font-semibold text-indigo-700">{kid ? kid.name : 'Unassigned'}</span>
+                            <span>·</span>
+                            <span>{c.frequency}</span>
+                            <span>·</span>
+                            <span className="font-mono-num font-bold text-emerald-700">{c.reward > 0 ? fmt(c.reward) : 'Habit'}</span>
+                            {c.photoRequired && <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">📸 Photo</span>}
+                            {c.requireApproval === false && <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">⚡ Auto-Pay</span>}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`px-2 py-0.5 rounded-full font-semibold ${STATUS_STYLE[c.status] || 'bg-slate-100 text-slate-700'}`}>
+                          {STATUS_TEXT[c.status] || c.status}
+                        </span>
+                        {c.status === 'pending_approval' && (
+                          <button onClick={() => onApproveChore(c.id)} className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                            Approve
+                          </button>
+                        )}
+                        {c.status === 'approved' && (
+                          <button onClick={() => onReopenChore(c.id)} className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">
+                            Re-open
+                          </button>
+                        )}
+                        <button onClick={() => onDeleteChore(c.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" title="Remove chore">
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 28 Suggested Chores Catalog */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div>
+                <h3 className="font-bold text-slate-900">28 Suggested $20/Mo Chores Catalog</h3>
+                <p className="text-xs text-slate-500">Badges show who already has each chore assigned.</p>
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-semibold text-slate-600">Assigning to:</span>
+                <select value={kidId} onChange={(e) => setKidId(e.target.value)} className="border border-slate-300 rounded-xl px-2.5 py-1.5 font-semibold text-slate-800">
+                  {state.members.map((m) => <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>)}
+                </select>
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto pr-1">
-              {CHORE_CATALOG.map((item, idx) => (
-                <div key={idx} className="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
-                  <div>
-                    <div className="font-semibold text-slate-900">{item.emoji} {item.title}</div>
-                    <div className="text-slate-500">{item.tier} · {fmt(item.reward)}</div>
+              {CHORE_CATALOG.map((item, idx) => {
+                const assignedKids = state.members.filter((m) =>
+                  state.chores.some((c) => c.title === item.title && c.assignedTo === m.id)
+                );
+                const targetId = selectedKid?.id || kidId;
+                const alreadyForSelected = assignedKids.some((m) => m.id === targetId);
+                return (
+                  <div key={idx} className={`border rounded-xl p-3 flex items-center justify-between gap-2 text-xs ${alreadyForSelected ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'}`}>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900">{item.emoji} {item.title}</div>
+                      <div className="text-slate-500">{item.tier} · {fmt(item.reward)}</div>
+                      {assignedKids.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {assignedKids.map((k) => (
+                            <span key={k.id} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 font-semibold text-[10px]">
+                              ✓ {k.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => onAddChore({ title: item.title, assignedTo: targetId, reward: item.reward, photoRequired: item.photoRequired, requireApproval, tier: item.tier, frequency: item.frequency })}
+                      className={`px-2.5 py-1.5 rounded-lg font-semibold shrink-0 transition ${
+                        alreadyForSelected
+                          ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                          : 'bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-800'
+                      }`}
+                    >
+                      {alreadyForSelected ? `+ ${selectedKid?.name}` : `Assign to ${selectedKid?.name || 'Kid'}`}
+                    </button>
                   </div>
-                  <button
-                    onClick={() => onAddChore({ title: item.title, assignedTo: kidId || state.members[0]?.id, reward: item.reward, photoRequired: item.photoRequired, requireApproval, tier: item.tier, frequency: item.frequency })}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white font-semibold shrink-0 transition"
-                  >
-                    Assign
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -279,14 +430,15 @@ export default function ParentHub({
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <h3 className="font-bold text-slate-900 mb-3">Investment Plans (CDs)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
-              <input value={planTitle} onChange={(e) => setPlanTitle(e.target.value)} type="text" placeholder="Plan name (e.g. 14-Day CD)" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-4">
+              <input value={planTitle} onChange={(e) => setPlanTitle(e.target.value)} type="text" placeholder="Plan name (e.g. 14-Day CD)" className="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               <input value={planRate} onChange={(e) => setPlanRate(e.target.value)} type="number" placeholder="% Return" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               <input value={planDays} onChange={(e) => setPlanDays(e.target.value)} type="number" placeholder="Days" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              <button onClick={() => { if (!planTitle.trim()) return; onCreatePlan({ title: planTitle.trim(), rate: parseFloat(planRate) || 5, durationDays: parseInt(planDays, 10) || 7, minAmount: parseFloat(planMin) || 1 }); setPlanTitle(''); }} className="bg-indigo-600 text-white font-bold rounded-xl py-2 text-xs">
-                Create Plan
-              </button>
+              <input value={planMin} onChange={(e) => setPlanMin(e.target.value)} type="number" step="0.5" placeholder="Min $" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
+            <button onClick={() => { if (!planTitle.trim()) return; onCreatePlan({ title: planTitle.trim(), rate: parseFloat(planRate) || 5, durationDays: parseInt(planDays, 10) || 7, minAmount: parseFloat(planMin) || 1 }); setPlanTitle(''); }} className="mb-4 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-2 text-xs">
+              Create Plan
+            </button>
             <div className="space-y-2 mb-4">
               {state.investmentOptions.map((opt) => (
                 <div key={opt.id} className="flex justify-between items-center p-3 bg-slate-50 rounded-xl text-xs">

@@ -1,5 +1,15 @@
 export const CHANGELOG = [
   {
+    version: '2.1.1',
+    date: '2026-12-11',
+    changes: [
+      'Added Assigned Chores by Kid view in Parent Hub with kid filters, Re-open, Approve, and Remove actions.',
+      'Added live assignment badges on Chore Catalog cards and "Assigning to" kid selector.',
+      'Added per-kid chore status summary and "Manage Chores" shortcut on Parent Overview.',
+      'Added Min Amount ($) input for Investment Plans, "Next Tip" button, and Teen Vacation Mode / 100% split fixes.',
+    ],
+  },
+  {
     version: '2.1.0',
     date: '2026-12-11',
     changes: [

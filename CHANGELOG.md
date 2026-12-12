@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.1] - 2026-12-11
+### Fixed & Improved
+- Added **Assigned Chores by Kid** list in Parent Hub (`Chores & Assign` tab) with kid filter tabs (`All Kids`, `Mark`, `Agata`), status badges, **Re-open**, **Approve**, and **Remove** actions.
+- Added live **✓ Assigned** kid badges on every card in the 28-chore catalog plus a clear **Assigning to** selector.
+- Added chore status counts (`To Do`, `In Review`, `Paid`) and **Manage Chores →** shortcut on Parent Overview cards.
+- Added **Min Amount ($)** input when creating Investment Plans in Bank & Interest.
+- Added **Next Tip →** button on Kid Dashboard's Tip of the Day card.
+- Fixed Teen Mode auto-split sliders so Spend + Save + Give always sum to 100%, fixed Undo restoring Teen Credit Score, added Vacation Mode & empty-state support to Teen Dashboard, and added Enter-key support in Kid Code and Return Chore modals.
+
 ## [2.1.0] - 2026-12-11
 ### Added
 - Restored the **Learning Hub** (`Learn` tab) with 15 financial literacy lessons across 4 categories (*The Basics*, *Banking 101*, *Growth & Business*, *Real World*).

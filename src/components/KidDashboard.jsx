@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Palette, Wallet, Sparkles, TrendingUp, GraduationCap, Lightbulb, Vault, ArrowLeftRight } from 'lucide-react';
 import { MONEY_TIPS, AVATAR_OPTIONS, THEME_OPTIONS } from '../data/learningContent';
 import { fmt } from '../utils/qr';
@@ -35,6 +35,7 @@ export default function KidDashboard({
   onUpdateProfileStyle,
 }) {
   const [tab, setTab] = useState('earn');
+  const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * MONEY_TIPS.length));
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showCashOutModal, setShowCashOutModal] = useState(false);
@@ -45,7 +46,7 @@ export default function KidDashboard({
   const [investPlan, setInvestPlan] = useState(null);
   const [investAmt, setInvestAmt] = useState('');
 
-  const dailyTip = useMemo(() => MONEY_TIPS[Math.floor(Math.random() * MONEY_TIPS.length)], []);
+  const dailyTip = MONEY_TIPS[tipIdx % MONEY_TIPS.length];
   const myChores = chores.filter((c) => c.assignedTo === member.id);
   const myTx = transactions.filter((t) => t.memberId === member.id).slice(0, 8);
   const myInvestments = investments.filter((i) => i.kidId === member.id && i.status === 'active');
@@ -116,12 +117,17 @@ export default function KidDashboard({
         {/* EARN TAB */}
         {tab === 'earn' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
-              <div className="bg-amber-200/70 p-2 rounded-xl text-amber-800 shrink-0"><Lightbulb className="w-5 h-5" /></div>
-              <div>
-                <div className="text-xs font-bold text-amber-800 uppercase tracking-wider">Tip of the Day</div>
-                <p className="text-sm font-medium text-slate-800 mt-0.5">{dailyTip}</p>
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="bg-amber-200/70 p-2 rounded-xl text-amber-800 shrink-0"><Lightbulb className="w-5 h-5" /></div>
+                <div>
+                  <div className="text-xs font-bold text-amber-800 uppercase tracking-wider">Tip of the Day</div>
+                  <p className="text-sm font-medium text-slate-800 mt-0.5">{dailyTip}</p>
+                </div>
               </div>
+              <button onClick={() => setTipIdx((i) => (i + 1) % MONEY_TIPS.length)} className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-200/60 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+                Next Tip →
+              </button>
             </div>
 
             {myPendingCash.length > 0 && (

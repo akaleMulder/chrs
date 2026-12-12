@@ -94,7 +94,16 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       chores: prev.chores.map((c) => (c.id === undoData.choreId ? { ...c, status: 'pending_approval' } : c)),
-      members: prev.members.map((m) => (m.id === undoData.memberId ? { ...m, balance: +(m.balance - undoData.amount).toFixed(2), monthlyEarned: +(m.monthlyEarned - undoData.amount).toFixed(2) } : m)),
+      members: prev.members.map((m) =>
+        m.id === undoData.memberId
+          ? {
+              ...m,
+              balance: +(m.balance - undoData.amount).toFixed(2),
+              monthlyEarned: +(m.monthlyEarned - undoData.amount).toFixed(2),
+              creditScore: m.ageGroup === 'teen' ? Math.max(300, m.creditScore - 5) : m.creditScore,
+            }
+          : m
+      ),
       transactions: prev.transactions.filter((t) => t.id !== undoData.txId),
     }));
     setUndoData(null);
@@ -129,6 +138,29 @@ export default function App() {
     }
   };
 
+  const submitKidCode = () => {
+    const m = state.members.find((x) => x.kidCode === inputVal.trim());
+    if (m) {
+      setModal(null);
+      selectMember(m.id);
+    } else {
+      toast('No kid profile matches that code.', 'rose');
+    }
+  };
+
+  const submitReject = () => {
+    if (!inputVal.trim()) {
+      toast('Please enter a short note for your child.', 'amber');
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      chores: prev.chores.map((c) => (c.id === modalCtx.id ? { ...c, status: 'rejected', rejectionReason: inputVal.trim() } : c)),
+    }));
+    setModal(null);
+    toast('Chore returned with feedback.', 'amber');
+  };
+
   const activeMember = state.members.find((m) => m.id === activeMemberId) || state.members[0];
   const isDark = activeView === 'member' && activeMember?.ageGroup === 'teen';
   const unreadCount = state.notifications.filter((n) => !n.read).length;
@@ -156,6 +188,7 @@ export default function App() {
           activeMember.ageGroup === 'teen' ? (
             <TeenDashboard
               member={activeMember}
+              vacationMode={state.vacationMode}
               chores={state.chores}
               transactions={state.transactions}
               moneyTips={state.moneyTips}
@@ -167,6 +200,11 @@ export default function App() {
                   members: prev.members.map((m) => {
                     if (m.id !== memberId) return m;
                     const next = { ...m.splits, [key]: val };
+                    if (key === 'spend') {
+                      next.save = Math.min(next.save, 100 - val);
+                    } else if (key === 'save') {
+                      next.spend = Math.min(next.spend, 100 - val);
+                    }
                     next.give = Math.max(0, 100 - next.spend - next.save);
                     return { ...m, splits: next };
                   }),
@@ -265,6 +303,14 @@ export default function App() {
             onSelectMember={selectMember}
             onApproveChore={handleApproveChore}
             onRejectChore={(choreId) => { setModalCtx(state.chores.find((c) => c.id === choreId)); setInputVal(''); setModal('reject'); }}
+            onDeleteChore={(choreId) => {
+              setState((prev) => ({ ...prev, chores: prev.chores.filter((c) => c.id !== choreId) }));
+              toast('Chore removed.', 'amber');
+            }}
+            onReopenChore={(choreId) => {
+              setState((prev) => ({ ...prev, chores: prev.chores.map((c) => (c.id === choreId ? { ...c, status: 'open', proofUrl: null, rejectionReason: '' } : c)) }));
+              toast('Chore re-opened for next cycle!', 'indigo');
+            }}
             onApproveCashOut={(reqId) => {
               const req = state.payoutRequests.find((r) => r.id === reqId);
               if (!req) return;
@@ -281,11 +327,12 @@ export default function App() {
               toast('Cash out declined.', 'amber');
             }}
             onAddChore={({ title, assignedTo, reward, photoRequired, requireApproval, tier, frequency }) => {
+              const kid = state.members.find((m) => m.id === assignedTo);
               setState((prev) => ({
                 ...prev,
                 chores: [{ id: `c-${Date.now()}`, assignedTo, title, tier: tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit'), frequency: frequency || 'Weekly', reward, photoRequired, requireApproval: requireApproval ?? true, status: 'open', proofUrl: null, rejectionReason: '' }, ...prev.chores],
               }));
-              toast('Chore assigned!', 'emerald');
+              toast(`Assigned "${title}" to ${kid ? kid.name : 'child'}!`, 'emerald');
             }}
             onLoadPack={(memberId) => {
               const starter = [
@@ -415,9 +462,13 @@ export default function App() {
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
             <h3 className="text-lg font-bold mb-2">Enter 4-Digit Kid Code</h3>
-            <p className="text-sm text-slate-600 mb-4">Mark: <code>4021</code> · Agata: <code>8819</code></p>
-            <input autoFocus type="text" maxLength={4} value={inputVal} onChange={(e) => setInputVal(e.target.value)} className="w-full text-center text-2xl tracking-[0.4em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4" />
-            <button onClick={() => { const m = state.members.find((x) => x.kidCode === inputVal.trim()); if (m) { setModal(null); selectMember(m.id); } else { toast('No kid profile matches that code.', 'rose'); } }} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl">Open My Dashboard</button>
+            <p className="text-sm text-slate-600 mb-4">
+              {state.members.map((m, idx) => (
+                <span key={m.id}>{idx > 0 ? ' · ' : ''}{m.name}: <code>{m.kidCode}</code></span>
+              ))}
+            </p>
+            <input autoFocus type="text" maxLength={4} value={inputVal} onChange={(e) => setInputVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submitKidCode(); }} className="w-full text-center text-2xl tracking-[0.4em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4" />
+            <button onClick={submitKidCode} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl">Open My Dashboard</button>
           </div>
         </div>
       )}
@@ -444,8 +495,8 @@ export default function App() {
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
             <h3 className="text-lg font-bold mb-2">Return Chore for Redo</h3>
             <p className="text-sm text-slate-600 mb-3">What needs a quick fix on <strong>{modalCtx.title}</strong>?</p>
-            <input value={inputVal} onChange={(e) => setInputVal(e.target.value)} type="text" placeholder="e.g., Please pick up socks too" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-4" />
-            <button onClick={() => { if (!inputVal.trim()) return; setState((prev) => ({ ...prev, chores: prev.chores.map((c) => (c.id === modalCtx.id ? { ...c, status: 'rejected', rejectionReason: inputVal.trim() } : c)) })); setModal(null); toast('Chore returned with feedback.', 'amber'); }} className="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-xl text-sm">Return Chore</button>
+            <input autoFocus value={inputVal} onChange={(e) => setInputVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submitReject(); }} type="text" placeholder="e.g., Please pick up socks too" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-4" />
+            <button onClick={submitReject} className="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-xl text-sm">Return Chore</button>
           </div>
         </div>
       )}

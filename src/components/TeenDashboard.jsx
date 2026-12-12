@@ -1,6 +1,6 @@
 import { fmt } from '../utils/qr';
 
-export default function TeenDashboard({ member, chores, transactions, moneyTips, weeklyInterestRate, onCompleteChore, onUpdateSplit, onRequestLoan, onRepayLoan }) {
+export default function TeenDashboard({ member, vacationMode, chores, transactions, moneyTips, weeklyInterestRate, onCompleteChore, onUpdateSplit, onRequestLoan, onRepayLoan }) {
   const myChores = chores.filter((c) => c.assignedTo === member.id);
   const myTx = transactions.filter((t) => t.memberId === member.id).slice(0, 8);
   const pacingPct = Math.min(100, Math.round((member.monthlyEarned / member.monthlyTarget) * 100));
@@ -70,6 +70,12 @@ export default function TeenDashboard({ member, chores, transactions, moneyTips,
           </div>
         </div>
 
+        {vacationMode && (
+          <div className="bg-teal-900/60 border border-teal-700 text-teal-100 rounded-2xl p-4 text-center font-bold text-sm">
+            🌴 Vacation Mode is ON — Gigs are paused!
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-[#111827] border border-[#1F2937] rounded-2xl p-5">
             <h2 className="text-sm font-bold text-slate-200 mb-3">Auto-Split Allocation</h2>
@@ -91,39 +97,52 @@ export default function TeenDashboard({ member, chores, transactions, moneyTips,
           </div>
         </div>
 
-        <section>
-          <h2 className="text-base font-bold text-slate-200 mb-3">High-Trust Weekly Gigs</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {myChores.map((c) => (
-              <div key={c.id} className="bg-[#111827] border border-[#1F2937] rounded-2xl p-4 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-[11px] text-slate-400">{c.tier} · {c.status.replace('_', ' ')}</div>
-                  <div className="font-semibold text-white text-sm">{c.title}</div>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono-num font-bold text-[#00E676]">{fmt(c.reward)}</span>
-                  {(c.status === 'open' || c.status === 'rejected') && (
-                    <button onClick={() => onCompleteChore(c.id)} className="px-3 py-1.5 rounded-xl bg-[#00E676] text-slate-950 text-xs font-bold">Submit</button>
-                  )}
-                </div>
+        {!vacationMode && (
+          <section>
+            <h2 className="text-base font-bold text-slate-200 mb-3">High-Trust Weekly Gigs</h2>
+            {myChores.length === 0 ? (
+              <div className="bg-[#111827] border border-dashed border-slate-700 rounded-2xl p-6 text-center text-xs text-slate-400">
+                No gigs assigned yet. Ask a parent to assign gigs in Parent Hub.
               </div>
-            ))}
-          </div>
-        </section>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {myChores.map((c) => (
+                  <div key={c.id} className="bg-[#111827] border border-[#1F2937] rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[11px] text-slate-400">{c.tier} · {c.status.replace('_', ' ')}</div>
+                      <div className="font-semibold text-white text-sm">{c.title}</div>
+                      {c.rejectionReason && <p className="text-xs text-rose-400 mt-1">Parent note: {c.rejectionReason}</p>}
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-mono-num font-bold text-[#00E676]">{fmt(c.reward)}</span>
+                      {(c.status === 'open' || c.status === 'rejected') && (
+                        <button onClick={() => onCompleteChore(c.id)} className="px-3 py-1.5 rounded-xl bg-[#00E676] text-slate-950 text-xs font-bold">Submit</button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         <section className="bg-[#111827] border border-[#1F2937] rounded-2xl p-5">
           <h2 className="text-sm font-bold text-slate-200 mb-3">Transaction Ledger</h2>
-          <div className="divide-y divide-slate-800">
-            {myTx.map((t) => (
-              <div key={t.id} className="py-2.5 flex justify-between text-xs">
-                <div>
-                  <div className="text-slate-200">{t.note}</div>
-                  <div className="text-slate-500">{t.date}</div>
+          {myTx.length === 0 ? (
+            <p className="text-xs text-slate-500">No transactions yet.</p>
+          ) : (
+            <div className="divide-y divide-slate-800">
+              {myTx.map((t) => (
+                <div key={t.id} className="py-2.5 flex justify-between text-xs">
+                  <div>
+                    <div className="text-slate-200">{t.note}</div>
+                    <div className="text-slate-500">{t.date}</div>
+                  </div>
+                  <span className={`font-mono-num font-bold ${t.amount >= 0 ? 'text-[#00E676]' : 'text-slate-400'}`}>{t.amount >= 0 ? '+' : ''}{fmt(t.amount)}</span>
                 </div>
-                <span className={`font-mono-num font-bold ${t.amount >= 0 ? 'text-[#00E676]' : 'text-slate-400'}`}>{t.amount >= 0 ? '+' : ''}{fmt(t.amount)}</span>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>
