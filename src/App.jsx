@@ -10,6 +10,7 @@ import TeenDashboard from './components/TeenDashboard';
 import ParentHub from './components/ParentHub';
 import SuperAdmin from './components/SuperAdmin';
 import ShareModal from './components/ShareModal';
+import Footer from './components/Footer';
 
 export default function App() {
   const [state, setState] = useState(loadState);
