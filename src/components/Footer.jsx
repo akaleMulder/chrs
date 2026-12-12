@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { APP_VERSION, CHANGELOG } from '../data/changelog';
+import pkg from '../../package.json';
+import { CHANGELOG } from '../data/changelog';
 
 export default function Footer({ isDark }) {
   const [open, setOpen] = useState(false);
