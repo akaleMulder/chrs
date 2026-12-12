@@ -37,15 +37,7 @@ export default function SuperAdmin({ state, onPublishTip, onResetDemo, onToast }
             <option value="kid">Kid Mode</option>
             <option value="teen">Teen Mode</option>
           </select>
-          <button
-            onClick={() => {
-              if (!title.trim() || !body.trim()) return;
-              onPublishTip({ title: title.trim(), body: body.trim(), target });
-              setTitle('');
-              setBody('');
-            }}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-2 text-sm"
-          >
+          <button onClick={() => { if (!title.trim() || !body.trim()) return; onPublishTip({ title: title.trim(), body: body.trim(), target }); setTitle(''); setBody(''); }} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-2 text-sm">
             Publish Tip
           </button>
         </div>
@@ -62,13 +54,7 @@ export default function SuperAdmin({ state, onPublishTip, onResetDemo, onToast }
       <div className="bg-slate-900 text-slate-100 rounded-2xl p-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-bold text-sm">Supabase PostgreSQL Migration Schema</h2>
-          <button
-            onClick={() => {
-              copyText(schemaSql);
-              onToast('Supabase SQL copied!', 'emerald');
-            }}
-            className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold"
-          >
+          <button onClick={() => { copyText(schemaSql); onToast('Supabase SQL copied!', 'emerald'); }} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold">
             Copy SQL
           </button>
         </div>
@@ -78,15 +64,11 @@ export default function SuperAdmin({ state, onPublishTip, onResetDemo, onToast }
       <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-bold text-slate-900 text-sm">Portable Family Data (JSON)</h3>
-          <p className="text-xs text-slate-500">Export or reset local browser data.</p>
+          <p className="text-xs text-slate-500">Export or reset all balances and chores back to a clean $0.00 slate.</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={handleExport} className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">
-            Export JSON
-          </button>
-          <button onClick={onResetDemo} className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
-            Reset Demo Data
-          </button>
+          <button onClick={handleExport} className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Export JSON</button>
+          <button onClick={onResetDemo} className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Reset to $0.00 Slate</button>
         </div>
       </div>
     </main>

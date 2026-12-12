@@ -64,14 +64,8 @@ export default function TeenDashboard({ member, chores, transactions, moneyTips,
               </p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => onRequestLoan(member.id)} className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">
-                Request Loan
-              </button>
-              {loanTotal > 0 && (
-                <button onClick={() => onRepayLoan(member.id)} className="flex-1 py-2 rounded-xl bg-[#00E676] text-slate-950 text-xs font-bold transition">
-                  Repay $2.00
-                </button>
-              )}
+              <button onClick={() => onRequestLoan(member.id)} className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">Request Loan</button>
+              {loanTotal > 0 && <button onClick={() => onRepayLoan(member.id)} className="flex-1 py-2 rounded-xl bg-[#00E676] text-slate-950 text-xs font-bold transition">Repay $2.00</button>}
             </div>
           </div>
         </div>
@@ -109,9 +103,7 @@ export default function TeenDashboard({ member, chores, transactions, moneyTips,
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="font-mono-num font-bold text-[#00E676]">{fmt(c.reward)}</span>
                   {(c.status === 'open' || c.status === 'rejected') && (
-                    <button onClick={() => onCompleteChore(c.id)} className="px-3 py-1.5 rounded-xl bg-[#00E676] text-slate-950 text-xs font-bold">
-                      Submit
-                    </button>
+                    <button onClick={() => onCompleteChore(c.id)} className="px-3 py-1.5 rounded-xl bg-[#00E676] text-slate-950 text-xs font-bold">Submit</button>
                   )}
                 </div>
               </div>
@@ -128,9 +120,7 @@ export default function TeenDashboard({ member, chores, transactions, moneyTips,
                   <div className="text-slate-200">{t.note}</div>
                   <div className="text-slate-500">{t.date}</div>
                 </div>
-                <span className={`font-mono-num font-bold ${t.amount >= 0 ? 'text-[#00E676]' : 'text-slate-400'}`}>
-                  {t.amount >= 0 ? '+' : ''}{fmt(t.amount)}
-                </span>
+                <span className={`font-mono-num font-bold ${t.amount >= 0 ? 'text-[#00E676]' : 'text-slate-400'}`}>{t.amount >= 0 ? '+' : ''}{fmt(t.amount)}</span>
               </div>
             ))}
           </div>

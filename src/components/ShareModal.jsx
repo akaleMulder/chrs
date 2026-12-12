@@ -34,13 +34,7 @@ export default function ShareModal({ members, onClose, onToast }) {
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-slate-900">{m.avatar} {m.name}</div>
                   <div className="text-xs text-slate-500 mb-2">Kid Code: <strong className="font-mono-num text-slate-800">{m.kidCode}</strong></div>
-                  <button
-                    onClick={() => {
-                      copyText(url);
-                      onToast('Profile link copied!', 'emerald');
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
-                  >
+                  <button onClick={() => { copyText(url); onToast('Profile link copied!', 'emerald'); }} className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
                     Copy Direct Link
                   </button>
                 </div>

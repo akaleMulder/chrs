@@ -13,7 +13,7 @@ export function loadState() {
       return { ...getDefaultState(), ...JSON.parse(raw) };
     }
   } catch {
-    // ignore storage errors
+    // ignore
   }
   return getDefaultState();
 }
@@ -22,6 +22,6 @@ export function saveState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // ignore storage errors
+    // ignore
   }
 }

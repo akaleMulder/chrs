@@ -1,4 +1,8 @@
+import { useMemo, useState } from 'react';
+import { Palette, Wallet, Sparkles, TrendingUp, GraduationCap, Lightbulb, Vault, ArrowLeftRight } from 'lucide-react';
+import { MONEY_TIPS, AVATAR_OPTIONS, THEME_OPTIONS } from '../data/learningContent';
 import { fmt } from '../utils/qr';
+import LearningHub from './LearningHub';
 
 const STATUS_BADGE = {
   open: 'bg-sky-100 text-sky-800',
@@ -9,145 +13,358 @@ const STATUS_BADGE = {
 
 const STATUS_LABEL = {
   open: 'To Do',
-  pending_approval: 'Waiting for Parent',
+  pending_approval: 'In Review',
   approved: 'Paid ✓',
   rejected: 'Needs Redo',
 };
 
-export default function KidDashboard({ member, chores, transactions, moneyTips, weeklyInterestRate, onCompleteChore, onTransferGoal }) {
+export default function KidDashboard({
+  member,
+  vacationMode,
+  chores,
+  transactions,
+  investmentOptions,
+  investments,
+  payoutRequests,
+  weeklyInterestRate,
+  onCompleteChore,
+  onTransferGoal,
+  onVaultTransfer,
+  onInvest,
+  onRequestCashOut,
+  onUpdateProfileStyle,
+}) {
+  const [tab, setTab] = useState('earn');
+  const [showThemeModal, setShowThemeModal] = useState(false);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [showCashOutModal, setShowCashOutModal] = useState(false);
+  const [cashAmt, setCashAmt] = useState('');
+  const [cashReason, setCashReason] = useState('');
+  const [vaultModal, setVaultModal] = useState(null); // 'deposit' | 'withdraw'
+  const [vaultAmt, setVaultAmt] = useState('');
+  const [investPlan, setInvestPlan] = useState(null);
+  const [investAmt, setInvestAmt] = useState('');
+
+  const dailyTip = useMemo(() => MONEY_TIPS[Math.floor(Math.random() * MONEY_TIPS.length)], []);
   const myChores = chores.filter((c) => c.assignedTo === member.id);
   const myTx = transactions.filter((t) => t.memberId === member.id).slice(0, 8);
+  const myInvestments = investments.filter((i) => i.kidId === member.id && i.status === 'active');
+  const myPendingCash = payoutRequests.filter((r) => r.memberId === member.id && r.status === 'pending');
   const pacingPct = Math.min(100, Math.round((member.monthlyEarned / member.monthlyTarget) * 100));
-  const tip = moneyTips.find((t) => t.target === 'kid' || t.target === 'all');
+  const themeClasses = member.theme || THEME_OPTIONS[0].classes;
 
   return (
     <div className="min-h-screen bg-[#FFFDF9] pb-16">
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="md:col-span-2 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-3xl p-6 shadow-md">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <span className="text-4xl bg-white/20 w-14 h-14 rounded-2xl flex items-center justify-center">{member.avatar}</span>
-                <div>
-                  <p className="text-emerald-100 text-xs font-semibold uppercase tracking-wider">Kid Dashboard · Code {member.kidCode}</p>
-                  <h1 className="text-2xl font-extrabold">Hi, {member.name}!</h1>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-emerald-100 text-xs">Available Balance</p>
-                <p className="text-3xl font-extrabold font-mono-num">{fmt(member.balance)}</p>
+        {/* Header Card */}
+        <div className={`bg-gradient-to-r ${themeClasses} text-white rounded-3xl p-6 shadow-md`}>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div className="flex items-center gap-3">
+              <button onClick={() => setShowAvatarModal(true)} title="Change Avatar" className="text-4xl bg-white/20 hover:bg-white/30 w-14 h-14 rounded-2xl flex items-center justify-center transition">
+                {member.avatar}
+              </button>
+              <div>
+                <p className="text-white/80 text-xs font-semibold uppercase tracking-wider">Kid Dashboard · Code {member.kidCode}</p>
+                <h1 className="text-2xl font-extrabold">Hi, {member.name}!</h1>
               </div>
             </div>
-            <div className="bg-white/15 rounded-2xl p-4">
-              <div className="flex justify-between text-xs font-semibold mb-1.5">
-                <span>$20/Month Allowance Goal</span>
-                <span className="font-mono-num">{fmt(member.monthlyEarned)} / {fmt(member.monthlyTarget)} ({pacingPct}%)</span>
-              </div>
-              <div className="w-full h-3 bg-black/20 rounded-full overflow-hidden">
-                <div className="h-full bg-amber-300 rounded-full transition-all" style={{ width: `${pacingPct}%` }} />
+            <div className="flex items-center gap-2">
+              <button onClick={() => setShowThemeModal(true)} className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold flex items-center gap-1.5 transition">
+                <Palette className="w-4 h-4" /> Theme
+              </button>
+              <button onClick={() => setShowCashOutModal(true)} className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold flex items-center gap-1.5 transition">
+                <Wallet className="w-4 h-4" /> Spend / Cash Out
+              </button>
+              <div className="text-right ml-2">
+                <p className="text-white/80 text-[11px]">Spending Wallet</p>
+                <p className="text-2xl font-extrabold font-mono-num">{fmt(member.balance)}</p>
               </div>
             </div>
           </div>
 
-          <div className="bg-[#FEF3C7] border border-amber-200 rounded-3xl p-6 flex flex-col justify-between">
-            <div>
-              <span className="inline-block px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-bold mb-2">💡 Money Tip</span>
-              <h3 className="font-bold text-slate-900 mb-1">{tip ? tip.title : 'Save Early!'}</h3>
-              <p className="text-xs text-slate-700 leading-relaxed">
-                {tip ? tip.body : 'Move earnings to Savings Goals to earn weekly compound interest.'}
-              </p>
+          <div className="bg-white/15 rounded-2xl p-4">
+            <div className="flex justify-between text-xs font-semibold mb-1.5">
+              <span>$20/Month Allowance Goal</span>
+              <span className="font-mono-num">{fmt(member.monthlyEarned)} / {fmt(member.monthlyTarget)} ({pacingPct}%)</span>
             </div>
-            <div className="text-[11px] font-semibold text-amber-800 mt-3">Weekly Interest Rate: {weeklyInterestRate}%</div>
+            <div className="w-full h-3 bg-black/20 rounded-full overflow-hidden">
+              <div className="h-full bg-amber-300 rounded-full transition-all" style={{ width: `${pacingPct}%` }} />
+            </div>
           </div>
         </div>
 
-        <section>
-          <h2 className="text-lg font-extrabold text-slate-900 mb-3">🐷 Piggy Bank Savings Goals</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {member.goals.map((g) => {
-              const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-              return (
-                <div key={g.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="font-bold text-slate-900 flex items-center gap-2">
-                      <span className="text-2xl">{g.emoji}</span>
-                      {g.title}
-                    </div>
-                    <span className="text-xs font-bold font-mono-num text-emerald-700">
-                      {fmt(g.saved)} / {fmt(g.target)}
-                    </span>
-                  </div>
-                  <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-3">
-                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
-                  </div>
-                  <button
-                    onClick={() => onTransferGoal(member.id, g.id)}
-                    className="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition"
-                  >
-                    + Add from Balance
-                  </button>
-                </div>
-              );
-            })}
+        {/* Vacation Mode Banner */}
+        {vacationMode && (
+          <div className="bg-teal-600 text-white rounded-2xl p-4 text-center font-bold text-sm">
+            🌴 Vacation Mode is ON — Chores are paused! Relax and enjoy the break.
           </div>
-        </section>
+        )}
 
-        <section>
-          <h2 className="text-lg font-extrabold text-slate-900 mb-3">✅ My Chores</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {myChores.map((c) => (
-              <div key={c.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[11px] font-semibold text-slate-500">{c.tier} · {c.frequency}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[c.status]}`}>
-                      {STATUS_LABEL[c.status]}
-                    </span>
-                  </div>
-                  <h3 className="font-bold text-slate-900">{c.title}</h3>
-                  {c.rejectionReason && (
-                    <p className="text-xs text-rose-600 mt-1 bg-rose-50 px-2.5 py-1.5 rounded-lg">Parent note: {c.rejectionReason}</p>
-                  )}
-                </div>
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                  <span className="font-extrabold font-mono-num text-emerald-600">
-                    {c.reward > 0 ? `+${fmt(c.reward)}` : 'Citizen Habit'}
-                  </span>
-                  {(c.status === 'open' || c.status === 'rejected') && (
-                    <button
-                      onClick={() => onCompleteChore(c.id)}
-                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
-                    >
-                      {c.photoRequired ? '📸 Photo & Done' : 'Mark Done'}
-                    </button>
-                  )}
-                </div>
+        {/* Sub-Navigation: Earn / Grow / Learn */}
+        <div className="flex gap-2 bg-white border border-slate-200 p-1.5 rounded-2xl shadow-sm">
+          <button onClick={() => setTab('earn')} className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${tab === 'earn' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <Sparkles className="w-4 h-4" /> Earn
+          </button>
+          <button onClick={() => setTab('grow')} className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${tab === 'grow' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <TrendingUp className="w-4 h-4" /> Grow (Vault)
+          </button>
+          <button onClick={() => setTab('learn')} className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${tab === 'learn' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <GraduationCap className="w-4 h-4" /> Learn
+          </button>
+        </div>
+
+        {/* EARN TAB */}
+        {tab === 'earn' && (
+          <div className="space-y-6">
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+              <div className="bg-amber-200/70 p-2 rounded-xl text-amber-800 shrink-0"><Lightbulb className="w-5 h-5" /></div>
+              <div>
+                <div className="text-xs font-bold text-amber-800 uppercase tracking-wider">Tip of the Day</div>
+                <p className="text-sm font-medium text-slate-800 mt-0.5">{dailyTip}</p>
               </div>
-            ))}
-          </div>
-        </section>
+            </div>
 
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-slate-900 mb-3">📒 My Ledger History</h2>
-          {myTx.length === 0 ? (
-            <p className="text-sm text-slate-500">No transactions yet.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {myTx.map((t) => (
-                <div key={t.id} className="py-2.5 flex items-center justify-between text-sm">
-                  <div>
-                    <div className="font-medium text-slate-800">{t.note}</div>
-                    <div className="text-xs text-slate-400">{t.date}</div>
+            {myPendingCash.length > 0 && (
+              <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4">
+                <div className="text-xs font-bold text-orange-700 uppercase mb-2">Pending Cash Out Requests</div>
+                {myPendingCash.map((r) => (
+                  <div key={r.id} className="flex justify-between text-sm font-medium text-slate-800 py-1">
+                    <span>{r.reason} (waiting for parent)</span>
+                    <span className="font-mono-num text-orange-700">-{fmt(r.amount)}</span>
                   </div>
-                  <span className={`font-mono-num font-bold ${t.amount >= 0 ? 'text-emerald-600' : 'text-slate-600'}`}>
-                    {t.amount >= 0 ? '+' : ''}{fmt(t.amount)}
-                  </span>
+                ))}
+              </div>
+            )}
+
+            <section>
+              <h2 className="text-lg font-extrabold text-slate-900 mb-3">🐷 Piggy Bank Savings Goals</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {member.goals.map((g) => {
+                  const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+                  return (
+                    <div key={g.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="font-bold text-slate-900 flex items-center gap-2"><span className="text-2xl">{g.emoji}</span>{g.title}</div>
+                        <span className="text-xs font-bold font-mono-num text-emerald-700">{fmt(g.saved)} / {fmt(g.target)}</span>
+                      </div>
+                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
+                      </div>
+                      <button onClick={() => onTransferGoal(member.id, g.id)} className="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition">
+                        + Add from Balance
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {!vacationMode && (
+              <section>
+                <h2 className="text-lg font-extrabold text-slate-900 mb-3">✅ My Chores</h2>
+                {myChores.length === 0 ? (
+                  <div className="bg-white border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center text-slate-500 text-sm">
+                    No chores assigned yet! Ask a parent to add chores in Parent Hub.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {myChores.map((c) => (
+                      <div key={c.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="text-[11px] font-semibold text-slate-500">{c.tier} · {c.frequency}</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+                          </div>
+                          <h3 className="font-bold text-slate-900">{c.title}</h3>
+                          {c.rejectionReason && <p className="text-xs text-rose-600 mt-1 bg-rose-50 px-2.5 py-1.5 rounded-lg">Parent note: {c.rejectionReason}</p>}
+                        </div>
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                          <span className="font-extrabold font-mono-num text-emerald-600">{c.reward > 0 ? `+${fmt(c.reward)}` : 'Citizen Habit'}</span>
+                          {(c.status === 'open' || c.status === 'rejected') && (
+                            <button onClick={() => onCompleteChore(c.id)} className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                              {c.photoRequired ? '📸 Photo & Done' : 'Mark Done'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+              <h2 className="text-base font-extrabold text-slate-900 mb-3">📒 My Ledger History</h2>
+              {myTx.length === 0 ? (
+                <p className="text-sm text-slate-500">No transactions yet.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {myTx.map((t) => (
+                    <div key={t.id} className="py-2.5 flex items-center justify-between text-sm">
+                      <div>
+                        <div className="font-medium text-slate-800">{t.note}</div>
+                        <div className="text-xs text-slate-400">{t.date}</div>
+                      </div>
+                      <span className={`font-mono-num font-bold ${t.amount >= 0 ? 'text-emerald-600' : 'text-slate-600'}`}>
+                        {t.amount >= 0 ? '+' : ''}{fmt(t.amount)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* GROW TAB (THE VAULT + INVESTMENTS) */}
+        {tab === 'grow' && (
+          <div className="space-y-6">
+            <div className="bg-gradient-to-br from-indigo-900 to-indigo-700 text-white rounded-3xl p-6 shadow-lg">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2 font-bold text-lg">
+                  <Vault className="w-5 h-5" /> The Vault
+                </div>
+                <span className="text-xs bg-emerald-500 text-white px-2.5 py-1 rounded-lg font-bold">+{weeklyInterestRate}% / week</span>
+              </div>
+              <p className="text-4xl font-black font-mono-num mb-1">{fmt(member.savings)}</p>
+              <p className="text-xs text-indigo-200 mb-5">Safe &amp; Growing 🌱</p>
+              <div className="grid grid-cols-2 gap-3">
+                <button onClick={() => { setVaultAmt(''); setVaultModal('deposit'); }} className="bg-white text-indigo-900 py-2.5 rounded-xl font-bold text-xs hover:bg-indigo-50 transition">
+                  + Add to Vault
+                </button>
+                <button onClick={() => { setVaultAmt(''); setVaultModal('withdraw'); }} className="bg-indigo-800 text-indigo-100 py-2.5 rounded-xl font-bold text-xs hover:bg-indigo-950 transition flex items-center justify-center gap-1">
+                  <ArrowLeftRight className="w-3.5 h-3.5" /> Withdraw
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900 mb-3">📈 Active Investments</h2>
+              {myInvestments.length === 0 ? (
+                <div className="bg-blue-50 border border-blue-100 rounded-2xl p-6 text-center text-sm text-blue-800">
+                  No active investments yet. Pick a plan below to grow your money!
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {myInvestments.map((inv) => (
+                    <div key={inv.id} className="bg-white border border-indigo-100 rounded-2xl p-4 flex justify-between items-center">
+                      <div>
+                        <div className="font-bold text-slate-900">{inv.planTitle}</div>
+                        <div className="text-xs text-slate-500">Matures: {inv.maturityDate}</div>
+                      </div>
+                      <div className="text-right font-mono-num">
+                        <div className="font-bold text-indigo-600">{fmt(inv.principal + inv.interestAmount)}</div>
+                        <div className="text-xs text-emerald-600">+{fmt(inv.interestAmount)} profit</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900 mb-3">🏦 Investment Plans</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {investmentOptions.map((opt) => (
+                  <div key={opt.id} className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-slate-900">{opt.title}</div>
+                      <div className="text-xs text-slate-500">{opt.rate}% return · {opt.durationDays} days · Min {fmt(opt.minAmount)}</div>
+                    </div>
+                    <button onClick={() => { setInvestPlan(opt); setInvestAmt(String(opt.minAmount)); }} className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
+                      Invest
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* LEARN TAB */}
+        {tab === 'learn' && <LearningHub />}
+      </div>
+
+      {/* Theme Picker Modal */}
+      {showThemeModal && (
+        <div onClick={() => setShowThemeModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full max-h-[80vh] overflow-y-auto p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-extrabold">Pick a Theme 🎨</h3>
+              <button onClick={() => setShowThemeModal(false)} className="text-slate-400 font-bold">✕</button>
+            </div>
+            <div className="space-y-2.5">
+              {THEME_OPTIONS.map((t) => (
+                <button key={t.id} onClick={() => { onUpdateProfileStyle(member.id, { theme: t.classes }); setShowThemeModal(false); }} className={`w-full p-4 rounded-2xl text-white font-bold text-left bg-gradient-to-r ${t.classes} hover:scale-[1.02] transition`}>
+                  {t.name}
+                </button>
               ))}
             </div>
-          )}
-        </section>
-      </div>
+          </div>
+        </div>
+      )}
+
+      {/* Avatar Picker Modal */}
+      {showAvatarModal && (
+        <div onClick={() => setShowAvatarModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full max-h-[80vh] overflow-y-auto p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-extrabold">Pick an Avatar</h3>
+              <button onClick={() => setShowAvatarModal(false)} className="text-slate-400 font-bold">✕</button>
+            </div>
+            <div className="grid grid-cols-6 gap-2">
+              {AVATAR_OPTIONS.map((avi) => (
+                <button key={avi} onClick={() => { onUpdateProfileStyle(member.id, { avatar: avi }); setShowAvatarModal(false); }} className={`text-2xl p-2 rounded-xl hover:bg-slate-100 ${member.avatar === avi ? 'bg-indigo-100 ring-2 ring-indigo-500' : ''}`}>
+                  {avi}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cash Out Modal */}
+      {showCashOutModal && (
+        <div onClick={() => setShowCashOutModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-extrabold mb-1">Request Cash Out 💸</h3>
+            <p className="text-xs text-slate-500 mb-4">Available: {fmt(member.balance)}</p>
+            <input value={cashReason} onChange={(e) => setCashReason(e.target.value)} type="text" placeholder="I want to buy... (e.g. Ice Cream)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-3" />
+            <input value={cashAmt} onChange={(e) => setCashAmt(e.target.value)} type="number" step="0.25" placeholder="Amount ($)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
+            <button onClick={() => { onRequestCashOut(member.id, parseFloat(cashAmt), cashReason); setCashAmt(''); setCashReason(''); setShowCashOutModal(false); }} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm">
+              Send Request to Parent
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Vault Transfer Modal */}
+      {vaultModal && (
+        <div onClick={() => setVaultModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-extrabold mb-1">{vaultModal === 'deposit' ? 'Add to Vault 🔒' : 'Withdraw from Vault 💸'}</h3>
+            <p className="text-xs text-slate-500 mb-4">Available: {vaultModal === 'deposit' ? fmt(member.balance) : fmt(member.savings)}</p>
+            <input value={vaultAmt} onChange={(e) => setVaultAmt(e.target.value)} type="number" step="0.25" placeholder="0.00" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
+            <button onClick={() => { onVaultTransfer(member.id, vaultModal, parseFloat(vaultAmt)); setVaultModal(null); }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm">
+              Confirm
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Invest Modal */}
+      {investPlan && (
+        <div onClick={() => setInvestPlan(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-extrabold mb-1">Invest in {investPlan.title}</h3>
+            <p className="text-xs text-slate-500 mb-4">{investPlan.rate}% return in {investPlan.durationDays} days · Min {fmt(investPlan.minAmount)}</p>
+            <input value={investAmt} onChange={(e) => setInvestAmt(e.target.value)} type="number" step="0.25" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
+            <button onClick={() => { onInvest(member.id, investPlan, parseFloat(investAmt)); setInvestPlan(null); }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm">
+              Invest Now 🚀
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

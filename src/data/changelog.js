@@ -1,12 +1,12 @@
-export const APP_VERSION = '2.0.1';
-
 export const CHANGELOG = [
   {
-    version: '2.0.1',
+    version: '2.1.0',
     date: '2026-12-11',
     changes: [
-      'Added version badge and interactive Changelog modal in the footer.',
-      'Added CHANGELOG.md in the repository root.',
+      'Restored Learning Hub (15 interactive money lessons) and 22 rotating Tip of the Day cards.',
+      'Restored 10 Kid Themes, 53-Emoji Avatar Picker, The Vault, and Fixed-Term Investment Plans.',
+      'Restored Cash Out requests, Vacation Mode, Auto-Approve toggle, and 5-second Undo.',
+      'Reset default balances and chores to a clean $0.00 starting slate.',
     ],
   },
   {
@@ -15,7 +15,7 @@ export const CHANGELOG = [
     changes: [
       'Rebuilt as a modular React + Vite + Tailwind app with GitHub Pages auto-deploy.',
       'Added Teen Fintech Dark Mode, 0% micro-loans, and Family Credit Score.',
-      'Added 2% weekly compound interest engine, photo proof, and Money Tips CMS.',
+      'Added $20/mo chore catalog, photo proof, and 2% weekly compound interest engine.',
     ],
   },
 ];

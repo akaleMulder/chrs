@@ -12,10 +12,7 @@ export default function Footer({ isDark }) {
           <span>Family Ledger · $20/Kid/Month Chore &amp; Allowance System</span>
           <div className="flex items-center gap-3">
             <span className="font-mono-num font-semibold">v{pkg.version}</span>
-            <button
-              onClick={() => setOpen(true)}
-              className="underline hover:text-indigo-500 transition font-medium"
-            >
+            <button onClick={() => setOpen(true)} className="underline hover:text-indigo-500 transition font-medium">
               Changelog
             </button>
           </div>

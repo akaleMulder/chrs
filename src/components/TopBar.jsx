@@ -16,7 +16,6 @@ export default function TopBar({ activeView, isDark, unreadCount, onNav, onOpenS
         <button onClick={() => onNav('switcher')} className="flex items-center gap-2 font-extrabold text-base tracking-tight hover:opacity-80">
           <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 text-white flex items-center justify-center text-sm shadow-sm">FL</span>
           <span>Family Ledger</span>
-          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-50 text-indigo-700'}`}>v2.0</span>
         </button>
         <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => onNav('switcher')} className={btnCls('switcher')}>Switch Profile</button>

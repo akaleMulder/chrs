@@ -12,18 +12,9 @@ body {
 }
 
 @media print {
-  .no-print {
-    display: none !important;
-  }
-  .print-only {
-    display: block !important;
-  }
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+  body { background: #ffffff !important; color: #000000 !important; }
 }
 
-.print-only {
-  display: none;
-}
+.print-only { display: none; }
