@@ -23,6 +23,7 @@ export default function ParentHub({
   onRejectChore,
   onDeleteChore,
   onReopenChore,
+  onBulkResetChores,
   onApproveCashOut,
   onDeclineCashOut,
   onAddChore,
@@ -33,8 +34,16 @@ export default function ParentHub({
   onDeletePlan,
   onBreakInvestment,
   onToggleVacationMode,
-  onToggleAgeGroup,
+  onUpdateFamilySettings,
+  onUpdateKid,
+  onDeleteKid,
+  onAdjustBalance,
+  onAddGoal,
+  onDeleteGoal,
   onAddKid,
+  onStartNewMonth,
+  onImportState,
+  onOpenSetup,
   onOpenShare,
   onPrintFridge,
 }) {
@@ -55,6 +64,22 @@ export default function ParentHub({
   const [newKidAge, setNewKidAge] = useState('10');
   const [newKidMode, setNewKidMode] = useState('kid');
 
+  // Family settings state
+  const [familyNameInput, setFamilyNameInput] = useState(state.familyName);
+  const [pinInput, setPinInput] = useState(state.parentPin);
+
+  // Balance adjustment modal state
+  const [adjustKid, setAdjustKid] = useState(null);
+  const [adjustAmt, setAdjustAmt] = useState('2.00');
+  const [adjustType, setAdjustType] = useState('bonus'); // 'bonus' | 'deduct'
+  const [adjustNote, setAdjustNote] = useState('');
+
+  // Goal creation modal state
+  const [goalKid, setGoalKid] = useState(null);
+  const [goalTitle, setGoalTitle] = useState('');
+  const [goalTarget, setGoalTarget] = useState('25');
+  const [goalEmoji, setGoalEmoji] = useState('🎯');
+
   const selectedKid = state.members.find((m) => m.id === kidId) || state.members[0];
   const pending = state.chores.filter((c) => c.status === 'pending_approval');
   const pendingCash = state.payoutRequests.filter((r) => r.status === 'pending');
@@ -69,17 +94,43 @@ export default function ParentHub({
     { id: 'approvals', label: `Approvals (${pending.length + pendingCash.length})` },
     { id: 'chores', label: `Chores & Assign (${state.chores.length})` },
     { id: 'bank', label: 'Bank & Interest' },
-    { id: 'kids', label: 'Kids & Settings' },
+    { id: 'kids', label: 'Family & Settings' },
   ];
 
   const sim12Wk = (20 * Math.pow(1 + state.weeklyInterestRate / 100, 12)).toFixed(2);
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `family-ledger-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+
+  const handleImportFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (parsed && Array.isArray(parsed.members)) {
+          onImportState(parsed);
+        }
+      } catch {
+        // handled by parent
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">Parent Command Hub</h1>
-          <p className="text-xs text-slate-500">{state.familyName} · $20/Kid/Month System</p>
+          <p className="text-xs text-slate-500">{state.familyName} · Allowance &amp; Chore System</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -131,9 +182,17 @@ export default function ParentHub({
                       <p className="text-xs text-slate-500">{m.ageGroup === 'teen' ? 'Teen Dark Fintech' : 'Kid Mode'} · Code {m.kidCode}</p>
                     </div>
                   </div>
-                  <button onClick={() => onSelectMember(m.id)} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">
-                    View As
-                  </button>
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() => { setAdjustKid(m); setAdjustAmt('2.00'); setAdjustType('bonus'); setAdjustNote(''); }}
+                      className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold"
+                    >
+                      +/- Balance
+                    </button>
+                    <button onClick={() => onSelectMember(m.id)} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">
+                      View As
+                    </button>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 mb-4 text-sm">
                   <div className="bg-slate-50 rounded-xl p-3">
@@ -146,7 +205,7 @@ export default function ParentHub({
                   </div>
                 </div>
                 <div className="flex justify-between text-xs font-semibold mb-1">
-                  <span>$20/Mo Budget Pacing</span>
+                  <span>Monthly Budget Pacing</span>
                   <span className="font-mono-num">{fmt(m.monthlyEarned)} / {fmt(m.monthlyTarget)} ({pct}%)</span>
                 </div>
                 <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-4">
@@ -233,7 +292,6 @@ export default function ParentHub({
 
       {tab === 'chores' && (
         <div className="space-y-6">
-          {/* Custom Chore Creator */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
@@ -277,12 +335,19 @@ export default function ParentHub({
             </div>
           </div>
 
-          {/* Assigned Chores by Kid */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="font-bold text-slate-900">Assigned Chores ({filteredChores.length})</h3>
                 <p className="text-xs text-slate-500">Track who has each chore, re-open completed chores, or remove chores.</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button onClick={() => onBulkResetChores('Daily')} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
+                  ↻ Reset Daily
+                </button>
+                <button onClick={() => onBulkResetChores('Weekly')} className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
+                  ↻ Reset Weekly
+                </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -332,6 +397,7 @@ export default function ParentHub({
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
+                        {c.streak > 0 && <span className="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-bold">🔥 {c.streak}x</span>}
                         <span className={`px-2 py-0.5 rounded-full font-semibold ${STATUS_STYLE[c.status] || 'bg-slate-100 text-slate-700'}`}>
                           {STATUS_TEXT[c.status] || c.status}
                         </span>
@@ -345,7 +411,7 @@ export default function ParentHub({
                             Re-open
                           </button>
                         )}
-                        <button onClick={() => onDeleteChore(c.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold" title="Remove chore">
+                        <button onClick={() => onDeleteChore(c.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">
                           Remove
                         </button>
                       </div>
@@ -356,7 +422,6 @@ export default function ParentHub({
             )}
           </div>
 
-          {/* 28 Suggested Chores Catalog */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
@@ -459,33 +524,154 @@ export default function ParentHub({
               </div>
             )}
           </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <h3 className="font-bold text-slate-900 mb-3">Family Transaction Ledger ({state.transactions.length})</h3>
+            {state.transactions.length === 0 ? (
+              <p className="text-xs text-slate-500">No transactions yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                {state.transactions.slice(0, 25).map((t) => {
+                  const kid = state.members.find((m) => m.id === t.memberId);
+                  return (
+                    <div key={t.id} className="py-2 flex items-center justify-between text-xs">
+                      <div>
+                        <span className="font-bold text-indigo-700 mr-1.5">{kid ? kid.name : 'Family'}:</span>
+                        <span className="text-slate-800">{t.note}</span>
+                        <span className="text-slate-400 ml-2">{t.date}</span>
+                      </div>
+                      <span className={`font-mono-num font-bold ${t.amount >= 0 ? 'text-emerald-600' : 'text-slate-600'}`}>
+                        {t.amount >= 0 ? '+' : ''}{fmt(t.amount)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       {tab === 'kids' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {state.members.map((m) => (
-              <div key={m.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl">{m.avatar}</span>
-                  <div>
-                    <div className="font-bold text-slate-900">{m.name} (Age {m.age})</div>
-                    <div className="text-xs text-slate-500">Kid Code: <span className="font-mono-num">{m.kidCode}</span></div>
+        <div className="space-y-6">
+          {/* Family Profile & Security */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Family Profile &amp; Security</h3>
+                <p className="text-xs text-slate-500">Customize your household name and Parent Hub PIN before sharing with kids.</p>
+              </div>
+              <button onClick={onOpenSetup} className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
+                ✨ Run Family Setup Wizard
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div className="sm:col-span-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Family Name</label>
+                <input value={familyNameInput} onChange={(e) => setFamilyNameInput(e.target.value)} type="text" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Parent PIN (4 digits)</label>
+                <input value={pinInput} onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))} maxLength={4} type="text" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
+              </div>
+              <button
+                onClick={() => onUpdateFamilySettings({ familyName: familyNameInput, parentPin: pinInput })}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-2.5 px-4 text-xs"
+              >
+                Save Family Settings
+              </button>
+            </div>
+          </div>
+
+          {/* Manage Existing Children & Goals */}
+          <div className="space-y-3">
+            <h3 className="font-bold text-slate-900">Children &amp; Savings Goals</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {state.members.map((m) => (
+                <div key={m.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <span className="text-3xl">{m.avatar}</span>
+                      <div>
+                        <div className="font-bold text-slate-900">{m.name}</div>
+                        <div className="text-xs text-slate-500">Wallet {fmt(m.balance)} · Vault {fmt(m.savings)}</div>
+                      </div>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        onClick={() => { setAdjustKid(m); setAdjustAmt('2.00'); setAdjustType('bonus'); setAdjustNote(''); }}
+                        className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold"
+                      >
+                        +/- Balance
+                      </button>
+                      {state.members.length > 1 && (
+                        <button
+                          onClick={() => onDeleteKid(m.id)}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <label className="block text-slate-500 mb-1">Name</label>
+                      <input value={m.name} onChange={(e) => onUpdateKid(m.id, { name: e.target.value })} type="text" className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-500 mb-1">Age</label>
+                      <input value={m.age} onChange={(e) => onUpdateKid(m.id, { age: parseInt(e.target.value, 10) || m.age })} type="number" min="4" max="18" className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-500 mb-1">Kid Code (4 digits)</label>
+                      <input value={m.kidCode} maxLength={4} onChange={(e) => onUpdateKid(m.id, { kidCode: e.target.value.replace(/\D/g, '') })} type="text" className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono-num" />
+                    </div>
+                    <div>
+                      <label className="block text-slate-500 mb-1">Monthly Target ($)</label>
+                      <input value={m.monthlyTarget} onChange={(e) => onUpdateKid(m.id, { monthlyTarget: Math.max(1, parseFloat(e.target.value) || 20) })} type="number" step="1" className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono-num" />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-600">Dashboard Mode</span>
+                    <select value={m.ageGroup} onChange={(e) => onUpdateKid(m.id, { ageGroup: e.target.value })} className="border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                      <option value="kid">Kid Mode (Playful)</option>
+                      <option value="teen">Teen Mode (Dark Fintech)</option>
+                    </select>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-slate-600">Savings Goals ({m.goals.length})</span>
+                      <button
+                        onClick={() => { setGoalKid(m); setGoalTitle(''); setGoalTarget('25'); setGoalEmoji('🎯'); }}
+                        className="text-xs font-bold text-indigo-600 hover:text-indigo-800"
+                      >
+                        + Add Goal
+                      </button>
+                    </div>
+                    <div className="space-y-1.5">
+                      {m.goals.map((g) => (
+                        <div key={g.id} className="flex items-center justify-between bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs">
+                          <span>{g.emoji} <strong>{g.title}</strong> ({fmt(g.saved)} / {fmt(g.target)})</span>
+                          <button onClick={() => onDeleteGoal(m.id, g.id)} className="text-rose-600 font-bold">✕</button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
-                <select value={m.ageGroup} onChange={(e) => onToggleAgeGroup(m.id, e.target.value)} className="border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold">
-                  <option value="kid">Kid Mode (Playful)</option>
-                  <option value="teen">Teen Mode (Dark Fintech)</option>
-                </select>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
+
+          {/* Add Child Profile */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
             <h3 className="font-bold text-slate-900 mb-3">Add Child Profile</h3>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input value={newKidName} onChange={(e) => setNewKidName(e.target.value)} type="text" placeholder="Child's name" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              <input value={newKidAge} onChange={(e) => setNewKidAge(e.target.value)} type="number" min="5" max="18" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              <input value={newKidAge} onChange={(e) => setNewKidAge(e.target.value)} type="number" min="4" max="18" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               <select value={newKidMode} onChange={(e) => setNewKidMode(e.target.value)} className="border border-slate-300 rounded-xl px-3 py-2 text-sm">
                 <option value="kid">Kid Mode</option>
                 <option value="teen">Teen Mode</option>
@@ -494,6 +680,81 @@ export default function ParentHub({
                 Add Child
               </button>
             </div>
+          </div>
+
+          {/* Monthly Cycle & Device Backup */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 className="font-bold text-slate-900 text-sm">Monthly Cycle &amp; Device Backup</h3>
+              <p className="text-xs text-slate-500">Data is saved in this browser. Export a JSON backup to move between devices, or start a fresh month.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={onStartNewMonth} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">
+                🗓️ Start New Month
+              </button>
+              <button onClick={handleExport} className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+                Export JSON
+              </button>
+              <label className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                Import JSON
+                <input type="file" accept="application/json" onChange={handleImportFile} className="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Adjust Balance Modal */}
+      {adjustKid && (
+        <div onClick={() => setAdjustKid(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-bold mb-1">Adjust {adjustKid.name}&apos;s Balance</h3>
+            <p className="text-xs text-slate-500 mb-4">Current Wallet: {fmt(adjustKid.balance)}</p>
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              <button onClick={() => setAdjustType('bonus')} className={`py-2 rounded-xl text-xs font-bold border ${adjustType === 'bonus' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}`}>
+                + Bonus / Credit
+              </button>
+              <button onClick={() => setAdjustType('deduct')} className={`py-2 rounded-xl text-xs font-bold border ${adjustType === 'deduct' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-700 border-slate-300'}`}>
+                - Fine / Deduction
+              </button>
+            </div>
+            <input value={adjustAmt} onChange={(e) => setAdjustAmt(e.target.value)} type="number" step="0.25" placeholder="Amount ($)" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num mb-3" />
+            <input value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} type="text" placeholder="Reason (e.g. Helped Grandma / Missed bedtime)" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm mb-4" />
+            <button
+              onClick={() => {
+                const amt = parseFloat(adjustAmt);
+                if (isNaN(amt) || amt <= 0) return;
+                onAdjustBalance(adjustKid.id, adjustType === 'bonus' ? amt : -amt, adjustNote.trim() || (adjustType === 'bonus' ? 'Parent Bonus' : 'Parent Deduction'));
+                setAdjustKid(null);
+              }}
+              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm"
+            >
+              Apply Adjustment
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Add Goal Modal */}
+      {goalKid && (
+        <div onClick={() => setGoalKid(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-bold mb-3">Add Goal for {goalKid.name}</h3>
+            <div className="grid grid-cols-4 gap-2 mb-3">
+              <input value={goalEmoji} onChange={(e) => setGoalEmoji(e.target.value)} type="text" maxLength={2} className="border border-slate-300 rounded-xl px-3 py-2 text-center text-lg" />
+              <input value={goalTitle} onChange={(e) => setGoalTitle(e.target.value)} type="text" placeholder="Goal name (e.g. LEGO Set)" className="col-span-3 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <input value={goalTarget} onChange={(e) => setGoalTarget(e.target.value)} type="number" step="1" placeholder="Target ($)" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num mb-4" />
+            <button
+              onClick={() => {
+                if (!goalTitle.trim()) return;
+                onAddGoal(goalKid.id, { title: goalTitle.trim(), target: Math.max(1, parseFloat(goalTarget) || 20), emoji: goalEmoji.trim() || '🎯' });
+                setGoalKid(null);
+              }}
+              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm"
+            >
+              Save Goal
+            </button>
           </div>
         </div>
       )}

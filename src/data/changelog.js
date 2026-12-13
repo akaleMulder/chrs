@@ -1,5 +1,24 @@
 export const CHANGELOG = [
   {
+    version: '2.3.0',
+    date: '2026-12-11',
+    changes: [
+      'Reworked all 15 Learning Hub lessons with memorable story hooks, "Try This Today" challenges, 1-question quizzes, mastery tracking, and embedded short kid-friendly videos.',
+      'Added Chore Streaks (🔥) and 1-click Reset Daily / Reset Weekly recurring chore buttons in Parent Hub.',
+      'Added Kid-side "+ New Goal" creation, "Claim & Celebrate" goal completion, Cash Out cancellation, and $0.50–$5.00 quick transfer buttons.',
+    ],
+  },
+  {
+    version: '2.2.0',
+    date: '2026-12-11',
+    changes: [
+      'Added 30-second Family Setup Wizard ("New Family? Set Up Your Own Profiles") for first-time households.',
+      'Added Family Profile & Security settings in Parent Hub to rename the family and customize the 4-digit Parent PIN (hides default PIN hint once changed).',
+      'Added full kid profile management: edit name, age, Kid Code, monthly target, mode, and savings goals, or remove a child.',
+      'Added +/- Balance Adjustment modal (bonuses & deductions), Start New Month reset, Family Transaction Ledger, and JSON Export/Import backup.',
+    ],
+  },
+  {
     version: '2.1.1',
     date: '2026-12-11',
     changes: [

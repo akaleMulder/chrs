@@ -1,6 +1,8 @@
 import { fmt } from '../utils/qr';
 
-export default function ProfileSwitcher({ familyName, members, onSelectMember, onOpenParent, onOpenKidCode }) {
+export default function ProfileSwitcher({ familyName, parentPin, members, onSelectMember, onOpenParent, onOpenKidCode, onOpenSetup }) {
+  const isDefaultPin = parentPin === '1234';
+
   return (
     <main className="max-w-5xl mx-auto px-4 py-12">
       <div className="text-center mb-10">
@@ -34,13 +36,24 @@ export default function ProfileSwitcher({ familyName, members, onSelectMember, o
           <div className="w-20 h-20 rounded-2xl bg-indigo-50 flex items-center justify-center text-3xl mb-4 group-hover:scale-105 transition">🛡️</div>
           <div className="font-bold text-lg text-slate-900">Parent Hub</div>
           <div className="text-xs text-slate-500 mb-3">Approve Chores &amp; Bank</div>
-          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">PIN: 1234</span>
+          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+            {isDefaultPin ? 'Default PIN: 1234' : 'PIN Protected'}
+          </span>
         </button>
 
         <button onClick={onOpenKidCode} className="group bg-slate-100 border border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-6 text-center transition flex flex-col items-center justify-center">
           <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center text-2xl mb-3 shadow-sm">🔑</div>
           <div className="font-bold text-base text-slate-800">Enter Kid Code</div>
           <div className="text-xs text-slate-500 mt-1">4-digit quick login</div>
+        </button>
+      </div>
+
+      <div className="text-center">
+        <button
+          onClick={onOpenSetup}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 hover:text-indigo-700 text-xs font-bold text-slate-600 shadow-sm transition"
+        >
+          ✨ New Family? Set Up Your Own Profiles
         </button>
       </div>
     </main>

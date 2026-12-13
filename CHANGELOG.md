@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.0] - 2026-12-11
+### Added & Reworked
+- **Learning Hub Rework (`learningContent.js`, `LearningHub.jsx`):** Rewrote all 15 lessons with memorable story hooks, **"Try This Today"** real-life challenges, 1-question interactive quizzes, a **Lessons Mastered** progress tracker, and embedded 1–5 minute kid-friendly financial literacy videos (with YouTube fallback links).
+- **Chore Streaks & Recurring Bulk Reset:** Added `🔥` chore streak badges when chores are approved across cycles, plus 1-click **Reset Daily** and **Reset Weekly** buttons in **Parent Hub → Chores & Assign**.
+- **Kid Goals & Transfer Polish:** Kids can now create their own **+ New Goal** cards, click **🎉 Goal Reached! Claim & Celebrate** when a goal hits 100%, cancel pending Cash Out requests, and use `$0.50 / $1.00 / $2.00 / $5.00` quick-transfer buttons.
+
+## [2.2.0] - 2026-12-11
+### Added
+- **Family Setup Wizard (`SetupWizardModal.jsx`):** Any new family can launch **"New Family? Set Up Your Own Profiles"** from the home screen (or Parent Hub) to configure their family name, custom 4-digit Parent PIN, monthly allowance target, and children in 30 seconds.
+- **Family Profile & Security (`ParentHub.jsx`):** Rename your family and change the Parent PIN; once changed from `1234`, the default PIN hint is automatically hidden on the home screen and PIN prompt.
+- **Child & Goal Management:** Edit each child's name, age, Kid Code, monthly target, and mode, remove a child, and add or delete Savings Goals per child.
+- **Parent Balance Adjustments (`+/- Balance`):** Issue ad-hoc bonuses or deductions with a reason logged directly to the transaction ledger.
+- **Monthly Cycle, Family Ledger & JSON Backup:** Added **Start New Month** (resets monthly progress and re-opens approved chores while keeping Vault/balances), a unified **Family Transaction Ledger** in Bank & Interest, and **Export/Import JSON** backup in Family & Settings.
+
 ## [2.1.1] - 2026-12-11
 ### Fixed & Improved
 - Added **Assigned Chores by Kid** list in Parent Hub (`Chores & Assign` tab) with kid filter tabs (`All Kids`, `Mark`, `Agata`), status badges, **Re-open**, **Approve**, and **Remove** actions.

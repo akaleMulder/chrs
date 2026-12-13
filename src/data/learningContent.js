@@ -35,11 +35,23 @@ export const LEARNING_GROUPS = [
         buttonGradient: 'from-red-500 to-rose-600',
         textColor: 'text-red-900',
         description: 'What do you truly need?',
-        content: `A **Need** is something you must have to survive and stay healthy: Water, food, a warm coat, and a safe place to sleep.
+        videoId: 'Xls83L0hWyk',
+        videoTitle: 'Cha-Ching: Spend Your Money Wisely',
+        videoDuration: '3 min',
+        challenge: 'Next time you are at a store, point out 2 Needs and 2 Wants before asking to buy anything.',
+        quiz: {
+          question: 'You have $10. Your winter coat zipper broke, and a new video game skin is $10. Which is the Need?',
+          options: ['The video game skin', 'Fixing or replacing the winter coat', 'Both are Needs'],
+          answerIdx: 1,
+          explanation: 'A warm coat protects you from the cold (Need). Game skins are fun extras (Want).',
+        },
+        content: `**The Concert Speaker Story:** Imagine your band's concert speaker breaks right before the show, and you also want matching sunglasses. If you buy the sunglasses first, nobody can hear your music!
 
-A **Want** is something that is fun to have, but you can live without: Video games, candy, or a brand new phone.
+A **Need** is something you must have to stay healthy and safe: food, water, a warm coat, and a safe home.
 
-Smart spenders take care of Needs first. If there is money left over, then they can buy Wants!`,
+A **Want** is fun to have, but you'll be fine without it: candy, skins in a game, or a brand-new toy.
+
+**Golden Rule:** Always pay for **Needs** first—then enjoy **Wants** with what's left!`,
       },
       {
         id: 'budgeting',
@@ -49,13 +61,25 @@ Smart spenders take care of Needs first. If there is money left over, then they 
         buttonGradient: 'from-orange-500 to-amber-600',
         textColor: 'text-orange-900',
         description: 'Spend, Save, and Give.',
-        content: `The smartest way to handle money is to split it up as soon as you get it. Imagine you have 3 jars:
+        videoId: '04VcRIbG_Lo',
+        videoTitle: 'Cha-Ching: Earn, Save, Spend, Donate',
+        videoDuration: '3 min',
+        challenge: 'Split your next $2.00 chore payout: put at least $0.75 into The Vault before spending a dime!',
+        quiz: {
+          question: 'You earn $4.00 mowing or tidying up. Using the 3 Jars rule, what should you do?',
+          options: ['Spend all $4.00 right away', 'Split it between Spend, Save, and Give', 'Hide it under your pillow forever'],
+          answerIdx: 1,
+          explanation: 'Splitting every payout lets you enjoy some now, grow big goals, and help others.',
+        },
+        content: `**The $10 Birthday Test:** Maya got $10 for her birthday and spent it all on slime in 10 minutes. Two weeks later, her friends went out for ice cream and she had $0 left.
 
-1. **Spend Jar:** For fun stuff right now (candy, toys).
-2. **Save Jar:** For big goals later (bike, console).
-3. **Give Jar:** To help others (charity, gifts).
+Smart money managers split every dollar into **3 Jars** the moment they get paid:
 
-If you put a little bit in each jar every time you get paid, you will always have money for fun AND for the future!`,
+1. **Spend Jar:** For small treats and fun right now.
+2. **Save Jar (The Vault):** For big goals later—like a bike or jersey.
+3. **Give Jar:** To help someone else or buy a gift.
+
+When you split your money first, you never feel broke later!`,
       },
       {
         id: 'saving',
@@ -65,11 +89,21 @@ If you put a little bit in each jar every time you get paid, you will always hav
         buttonGradient: 'from-pink-500 to-rose-600',
         textColor: 'text-pink-900',
         description: 'Buying freedom later.',
-        content: `Imagine you have a magic bucket. Every time you put a coin in it, it stays safe. Saving isn't just about hiding money; it's about buying freedom!
+        videoId: 'ryVLJhNtn9o',
+        videoTitle: 'Cha-Ching: Grow Money',
+        videoDuration: '2.5 min',
+        challenge: 'Pick one Savings Goal on your Earn tab and move $0.50 toward it today.',
+        quiz: {
+          question: 'Why does saving $1 a week beat spending $1 a week on gum?',
+          options: ['In 20 weeks you can afford something awesome worth $20', 'Gum tastes bad', 'Banks throw away $1 bills'],
+          answerIdx: 0,
+          explanation: 'Small amounts stack up! Saving turns tiny chore payouts into big, memorable wins.',
+        },
+        content: `**The Drummer's Dream:** Bobby worked hard every week, but every time he earned $2, he bought snacks. Months later, he still couldn't afford the $30 drum set in the window.
 
-When you save money, you are basically buying a present for "Future You." Maybe "Future You" wants a new video game, a bike, or just wants to buy ice cream on a bad day.
+Saving isn't about being boring—it's about **buying freedom for Future You**.
 
-Saving gives you the power to say "Yes!" to big things later.`,
+When you say "Not today" to a $2 impulse snack, you're really saying "Yes!" to the $30 thing you actually care about.`,
       },
     ],
   },
@@ -84,11 +118,19 @@ Saving gives you the power to say "Yes!" to big things later.`,
         buttonGradient: 'from-blue-500 to-cyan-600',
         textColor: 'text-blue-900',
         description: 'Super-charged accounts.',
-        content: `Some bank accounts are like super-heroes—they are called "High-Yield Savings Accounts."
+        videoId: 'igUKUJB-txk',
+        videoTitle: 'Cha-Ching: Saving for Success',
+        videoDuration: '3 min',
+        challenge: 'Check The Vault on your Grow tab to see how much weekly interest your savings earn!',
+        quiz: {
+          question: 'If Bank A pays 0.1% interest and Bank B (High-Yield) pays 4% interest, where does $100 grow faster?',
+          options: ['Bank A', 'Bank B (High-Yield)', 'They grow the exact same'],
+          answerIdx: 1,
+          explanation: 'A High-Yield account pays you much more rent for keeping your money there!',
+        },
+        content: `**The Two Lemonade Stands:** Imagine two banks next door to each other. If you park $100 at Bank A for a year, they give you a dime ($0.10). If you park it at **Bank B (High-Yield)**, they give you $4.00!
 
-Regular banks pay you a tiny bit of money for keeping your cash there. High-Yield accounts pay you A LOT more (sometimes 10x more)!
-
-Why? Because the bank lends your money to other people who need to buy houses or cars. Those people pay the bank a fee. The bank keeps some profit, but shares the rest with YOU!`,
+Why? Banks lend your parked cash to families buying homes or starting bakeries. Those borrowers pay the bank a fee, and a **High-Yield Savings Account** shares a bigger slice of that profit with YOU.`,
       },
       {
         id: 'interest',
@@ -98,11 +140,21 @@ Why? Because the bank lends your money to other people who need to buy houses or
         buttonGradient: 'from-violet-500 to-purple-600',
         textColor: 'text-purple-900',
         description: 'Rent money for money.',
-        content: `Interest is like "rent" for money. If you let someone live in your house, they pay you rent. If you let the bank "live" with your money for a while, they pay you rent too! This is called Interest.
+        videoId: 'c9VFbAJRSv0',
+        videoTitle: 'Learn Bright: Borrowing vs. Saving',
+        videoDuration: '5.5 min',
+        challenge: 'Leave money in The Vault for a full week and watch your interest payout land!',
+        quiz: {
+          question: 'When you put money IN a savings account, who pays interest to whom?',
+          options: ['You pay the bank', 'The bank pays YOU', 'Nobody pays anything'],
+          answerIdx: 1,
+          explanation: 'When you save, you are the lender—so the bank pays YOU interest!',
+        },
+        content: `**Rent for Your Dollars:** If someone borrows your bike for a week, they might give you $2 as a thank-you. **Interest** is the exact same thing—it's rent paid for borrowing money!
 
-When you put money in a savings account, the bank pays YOU interest. It's free money just for waiting!
+When you save in **The Vault**, the bank borrows your cash and pays **YOU** interest.
 
-But be careful—if you borrow money from a bank (like a loan), YOU have to pay THEM interest.`,
+Even cooler: **Compound Interest** means next week you earn interest on your original money *plus* the interest you already earned!`,
       },
       {
         id: 'cards',
@@ -112,11 +164,21 @@ But be careful—if you borrow money from a bank (like a loan), YOU have to pay 
         buttonGradient: 'from-orange-500 to-amber-600',
         textColor: 'text-orange-800',
         description: 'Know the difference.',
-        content: `They look exactly the same—plastic rectangles with chips—but they are totally different!
+        videoId: '0iRbD5rM5qc',
+        videoTitle: 'Learn Bright: Banking, Debit vs. Credit',
+        videoDuration: '6 min',
+        challenge: 'Ask your parents to show you a real debit or credit card and explain which one they use for groceries.',
+        quiz: {
+          question: 'You have $5 in your account and try to buy a $20 skateboard with a Debit Card. What happens?',
+          options: ['It declines because you only have $5', 'It prints $15 for free', 'You owe the bank $15 plus interest'],
+          answerIdx: 0,
+          explanation: 'A Debit Card only spends money you already own in your account.',
+        },
+        content: `**Twins with Different Superpowers:** Debit and Credit cards look like identical plastic twins, but they work in opposite ways!
 
-**Debit Card:** This connects directly to YOUR money. When you buy a toy for $10, that $10 disappears from your account instantly. If you have $0, the card won't work.
+**Debit Card = Your Own Cash.** Swipe it for a $10 pizza, and $10 leaves your account immediately. If you have $0, it stops.
 
-**Credit Card:** This uses the BANK'S money. You are borrowing it. You can buy the toy now, but you promise to pay the bank back later. If you forget to pay, the bank charges you extra money!`,
+**Credit Card = Borrowed Cash.** You're taking a tiny loan from the bank to pay back at the end of the month. Miss the due date, and the bank charges heavy interest fees!`,
       },
       {
         id: 'banks',
@@ -126,11 +188,19 @@ But be careful—if you borrow money from a bank (like a loan), YOU have to pay 
         buttonGradient: 'from-teal-500 to-cyan-600',
         textColor: 'text-teal-900',
         description: 'The Money Fortress.',
-        content: `A bank is a business that keeps money safe. Hundreds of years ago, people had to hide gold in heavy chests or bury it in the yard. It was easy to lose or get stolen!
+        videoId: 'NfurkrZEn3Q',
+        videoTitle: 'Saving, Spending & Banks',
+        videoDuration: '2.5 min',
+        challenge: 'Look at your Ledger History on the Earn tab—that is just like a real bank statement!',
+        quiz: {
+          question: 'Do ATMs print brand-new money out of thin air whenever you press a button?',
+          options: ['Yes, unlimited free cash!', 'No, they only give out money already in your bank account'],
+          answerIdx: 1,
+          explanation: 'An ATM is just a doorway to the money you already earned and saved in your bank.',
+        },
+        content: `**No, ATMs Don't Make Free Money!** Hundreds of years ago, people hid gold coins under floorboards or buried them in the backyard. If a thief found it—or you forgot which tree—it was gone!
 
-Today, banks are like digital fortresses. They use super-secure computers to keep track of exactly how much money you have.
-
-Banks do two main things: 1) They keep money safe for savers, and 2) They lend that money to people who need to buy big things like houses.`,
+Today, banks are **digital fortresses**. They track every penny in a ledger (just like your Family Ledger!), keep your cash insured and safe, and lend extra money to builders and businesses.`,
       },
     ],
   },
@@ -145,11 +215,21 @@ Banks do two main things: 1) They keep money safe for savers, and 2) They lend t
         buttonGradient: 'from-emerald-500 to-green-600',
         textColor: 'text-emerald-900',
         description: 'Growing your money tree.',
-        content: `Investing is very different from saving. Saving is like putting an apple in the fridge to eat later. Investing is like taking the seeds from that apple and planting them in the ground.
+        videoId: 'wr75_t8Ztvk',
+        videoTitle: 'Cha-Ching: I Make Money Too (Stocks)',
+        videoDuration: '3 min',
+        challenge: 'Check out an Investment Plan (CD) on your Grow tab to see how locking money away earns extra profit.',
+        quiz: {
+          question: 'What does owning a share of stock mean?',
+          options: ['You own a tiny piece of that real company', 'You work at the store for free', 'You get free products forever'],
+          answerIdx: 0,
+          explanation: 'Buying stock makes you a part-owner! If the company grows, your slice grows too.',
+        },
+        content: `**Apple vs. Apple Tree:** Saving is like putting an apple in the fridge—it stays safe until you want to eat it. **Investing** is like planting the seeds in the yard.
 
-It takes time (sometimes years!), sunshine, and rain, but eventually, that seed can turn into a tree that gives you MANY apples.
+It takes patience (and sometimes storms hit!), but over years that seed grows into a tree giving you dozens of apples.
 
-When you invest your money, you are planting your dollars so they grow into more dollars.`,
+When you invest in companies or **Investment Plans**, your dollars go to work building things so they can multiply.`,
       },
       {
         id: 'profit',
@@ -159,11 +239,23 @@ When you invest your money, you are planting your dollars so they grow into more
         buttonGradient: 'from-yellow-500 to-lime-600',
         textColor: 'text-yellow-900',
         description: 'The Lemonade Rule.',
-        content: `Imagine you open a lemonade stand. You ask your parents for $1 to buy lemons and sugar. That $1 is your "Cost."
+        videoId: 'd8C_H2GyFvk',
+        videoTitle: 'Cha-Ching: Making a Budget',
+        videoDuration: '1 min',
+        challenge: 'Next time you see a snack for $3 at a fair, guess how much the ingredients cost the seller!',
+        quiz: {
+          question: 'You spend $4 on lemons and sugar, and sell $10 of lemonade. What is your PROFIT?',
+          options: ['$10', '$14', '$6'],
+          answerIdx: 2,
+          explanation: 'Revenue ($10) minus Costs ($4) = $6 Profit!',
+        },
+        content: `**The $10 Lemonade Mystery:** Leo sold 10 cups of lemonade for $1 each and cheered: *"I made $10!"* Then his mom reminded him: *"Remember the $4 you spent on lemons, cups, and sugar?"*
 
-You make the lemonade and sell it to a neighbor for $3. That $3 is your "Revenue."
+- **Revenue** = All cash customers hand you ($10).
+- **Costs** = Supplies you had to buy ($4).
+- **Profit** = What you actually get to keep (**$6**)!
 
-But wait! You aren't $3 richer. You have to pay back the $1 cost first. The money you keep—$2—is your **Profit**. Businesses only survive if they make a profit.`,
+Every business—from a lemonade stand to Apple—only survives if Revenue beats Costs.`,
       },
       {
         id: 'entrepreneur',
@@ -173,11 +265,19 @@ But wait! You aren't $3 richer. You have to pay back the $1 cost first. The mone
         buttonGradient: 'from-fuchsia-600 to-pink-700',
         textColor: 'text-fuchsia-900',
         description: 'Building a business.',
-        content: `An Employee is someone who works for a company and gets paid a salary. An Entrepreneur is someone who creates the company!
+        videoId: 'iFdHKU7_vRs',
+        videoTitle: 'Cha-Ching: Entrepreneur',
+        videoDuration: '3 min',
+        challenge: 'Think of 1 problem your neighbors have (like dog walking or trash cans) that could be a weekend business!',
+        quiz: {
+          question: 'What makes an Entrepreneur different from an Employee?',
+          options: ['Entrepreneurs create the business and take the risk', 'Entrepreneurs never work hard', 'Employees own the whole company'],
+          answerIdx: 0,
+          explanation: 'Entrepreneurs spot a problem, build a solution, and take the risk to launch it.',
+        },
+        content: `**Problem Solvers Get Paid:** An **Employee** trades their time for a steady paycheck. An **Entrepreneur** spots a problem, builds a business to solve it, and takes the risk!
 
-Entrepreneurs take risks. They might spend money to start a business (like buying a lawnmower) before they ever make a dollar.
-
-If the business fails, they lose money. But if it succeeds, they can make much more than a salary. Do you have a business idea?`,
+Think about a neighborhood dog-walker: they buy leashes and flyers first (risk!), then earn money every time a neighbor needs help. If nobody calls, they lose the flyer money. If 10 neighbors call, they build a real business!`,
       },
       {
         id: 'supply',
@@ -187,11 +287,22 @@ If the business fails, they lose money. But if it succeeds, they can make much m
         buttonGradient: 'from-indigo-500 to-violet-600',
         textColor: 'text-indigo-900',
         description: 'Why prices change.',
-        content: `Why are rare Pokémon cards or limited edition sneakers so expensive?
+        videoId: 'GqeRnxSuLFI',
+        videoTitle: 'Supply & Demand in 1 Minute',
+        videoDuration: '1 min',
+        challenge: 'Notice why winter coats go on sale in April (low demand!) and cost more in November.',
+        quiz: {
+          question: 'Only 5 rare trading cards exist, and 100 kids want one. What happens to the price?',
+          options: ['The price drops to $0', 'The price shoots UP', 'The price stays the same'],
+          answerIdx: 1,
+          explanation: 'Low Supply + High Demand = Higher Prices!',
+        },
+        content: `**The Rare Card Rule:** Why does a shiny holographic card cost $50 while a common card costs $0.10?
 
-It's because lots of people want them (**High Demand**) but there aren't many of them (**Low Supply**). When everyone wants something hard to find, the price goes UP.
+- **Supply** = How many exist.
+- **Demand** = How many people want it.
 
-When there is too much of something (like sand at the beach) and nobody needs to buy it, the price goes DOWN.`,
+When **lots of people want something rare** (High Demand, Low Supply), prices shoot up! When there's a mountain of something nobody wants, stores slash prices to clear the shelves.`,
       },
       {
         id: 'inflation',
@@ -201,9 +312,19 @@ When there is too much of something (like sand at the beach) and nobody needs to
         buttonGradient: 'from-red-600 to-orange-700',
         textColor: 'text-red-900',
         description: 'Why prices go up.',
-        content: `Have you ever heard your grandparents say, "Back in my day, a movie ticket cost a nickel!"? Now it costs $15. That is Inflation.
+        videoId: 'MAvHgmewRDM',
+        videoTitle: 'Inflation Explained with Bananas',
+        videoDuration: '2.5 min',
+        challenge: 'Ask your grandparents or parents what a movie ticket or ice cream cone cost when they were your age!',
+        quiz: {
+          question: 'How do you beat Inflation over many years?',
+          options: ['Keep cash in a shoebox forever', 'Put money in interest-earning savings or investments', 'Spend everything immediately'],
+          answerIdx: 1,
+          explanation: 'Investing and high-yield savings help your money grow faster than rising prices!',
+        },
+        content: `**The Shrinking Dollar:** In 1970, a movie ticket cost about $1.50. Today, that same ticket costs $14! Did the movie theater get 10x bigger? Nope—that's **Inflation**.
 
-Inflation means that over time, prices usually go up. Your $1 bill today might buy a candy bar, but in 10 years, that same $1 bill might only buy half a candy bar. It's like a balloon slowly leaking air.`,
+Over time, prices slowly creep up, which means $10 hidden in a shoebox buys less stuff 10 years from now. That's why smart savers put money in **The Vault** or **Investments** so their money grows faster than prices!`,
       },
     ],
   },
@@ -218,11 +339,22 @@ Inflation means that over time, prices usually go up. Your $1 bill today might b
         buttonGradient: 'from-slate-600 to-gray-700',
         textColor: 'text-slate-900',
         description: 'Avoid scams.',
-        content: `Money is valuable, which means bad guys sometimes try to take it. This is called a scam or theft.
+        videoId: 'bVIfkNRhc-w',
+        videoTitle: 'Cha-Ching: Avoid Money Traps',
+        videoDuration: '3 min',
+        challenge: 'Keep your 4-digit Kid Code private—only you and your parents should know it!',
+        quiz: {
+          question: 'A stranger in a game chat says: "Send me your password and I will double your coins!" What do you do?',
+          options: ['Send it—free coins!', 'Ignore/block them and tell a parent—it is a scam', 'Send half the password'],
+          answerIdx: 1,
+          explanation: 'If someone promises to double your money or asks for your PIN/password, it is 100% a scam.',
+        },
+        content: `**The Too-Good-To-Be-True Trap:** Scammers love tricking people with fake giveaways or urgent messages.
 
-**Rule 1:** Never share your PIN (password) with anyone except your parents.
-**Rule 2:** If someone online promises to double your money for free, they are lying!
-**Rule 3:** Keep your cash in a safe place, not just lying on your desk.`,
+**3 Shield Rules:**
+1. **Guard your PIN & passwords**—never share them with friends or strangers online.
+2. **Nobody doubles money for free.** If a pop-up or DM promises free Robux or cash, it's a trap.
+3. **Ask a parent first** before clicking links or buying anything online.`,
       },
       {
         id: 'insurance',
@@ -232,9 +364,19 @@ Inflation means that over time, prices usually go up. Your $1 bill today might b
         buttonGradient: 'from-teal-600 to-emerald-700',
         textColor: 'text-teal-900',
         description: 'Protecting your stuff.',
-        content: `Imagine you buy a shiny new phone for $100. You are worried you might drop it. So, you pay an insurance company $5. If you drop your phone and it breaks, they buy you a new one!
+        videoId: 'aRcXutXvfmM',
+        videoTitle: 'Smart Choices & Opportunity Cost',
+        videoDuration: '4.5 min',
+        challenge: 'Think of 2 things your family insures (like the car or house) and why!',
+        quiz: {
+          question: 'Why do families pay a small amount every month for car or health insurance?',
+          options: ['So one big accident does not wipe out all their savings', 'Because insurance is a video game', 'To get free candy'],
+          answerIdx: 0,
+          explanation: 'Insurance trades a small predictable cost today for protection against huge surprise bills later.',
+        },
+        content: `**The Umbrella Deal:** Imagine you save $200 for a brand-new bike, and you're terrified it might get stolen or wrecked. You pay a protection plan $10—and if the bike gets stolen, they replace it!
 
-Insurance is paying a small amount of money now to protect yourself from losing a HUGE amount of money later. It's like an umbrella for your cash.`,
+**Insurance** is pooling a small fee with thousands of other people so that if something rare and expensive happens (like a fender bender or broken arm), nobody's life savings get wiped out.`,
       },
       {
         id: 'taxes',
@@ -244,32 +386,40 @@ Insurance is paying a small amount of money now to protect yourself from losing 
         buttonGradient: 'from-sky-600 to-blue-700',
         textColor: 'text-sky-900',
         description: 'Paying for schools & roads.',
-        content: `Imagine if everyone in your house pitched in $1 to buy a giant pizza to share. You all pay a little bit so you can enjoy something big together. That's kind of like taxes!
+        videoId: '3I81-P_lwvw',
+        videoTitle: 'Financial Education for Kids',
+        videoDuration: '5 min',
+        challenge: 'On your next drive, spot 3 things paid for by community taxes (traffic lights, parks, fire trucks!).',
+        quiz: {
+          question: 'Which of these is paid for by Taxes ("The Community Pot")?',
+          options: ['Your personal candy bar', 'Public schools, fire trucks, and city parks', 'Your friend’s birthday gift'],
+          answerIdx: 1,
+          explanation: 'Taxes pool money from everyone so we can all share roads, parks, schools, and firefighters.',
+        },
+        content: `**The Giant Pizza Pool:** Imagine 10 kids each want pizza, but one giant pizza costs $20 and nobody has $20 alone. If everyone puts $2 into a hat, suddenly the whole group gets a feast!
 
-Taxes are a slice of money that working adults give to the government. The government puts it all in a giant "Community Pot" and uses it to pay for things we all share but can't buy alone—like schools, parks, roads, firefighters, and libraries.`,
+**Taxes** work the same way for a city or country. Working adults pitch a slice of their income into a giant **Community Pot** that pays for things we all share—**schools, paved roads, libraries, parks, and fire trucks**.`,
       },
     ],
   },
 ];
 
 export const AVATAR_OPTIONS = [
-  '👨', '👩', '👦', '👧', '👶', '👵', '👴',
-  '🦸', '🦸‍♀️', '🦹', '🦹‍♀️', '🧚', '🧜‍♀️', '🧞', '🤖', '👻',
-  '👽', '👾', '🐶', '🐱', '🐭', '🐹', '🐰', '🦊',
-  '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸',
-  '🦄', '⚽', '🏀', '🏈', '⚾', '🎾', '🏐', '🎮',
-  '🎲', '🎨', '😎', '🤠', '🥳', '🤓',
+  '🦁', '🐯', '🐻', '🐼', '🐨', '🐸', '🦊', '🐱', '🐶', '🦄', '🦖', '🦕',
+  '🚀', '🛸', '⚡', '🔥', '🌟', '🌈', '⚽', '🏀', '🏈', '⚾', '🎾', '🎮',
+  '🎧', '🎸', '🎨', '🧩', '🛹', '🚲', '🏎️', '🏆', '👑', '💎', '🍕', '🍦',
+  '🍩', '🍪', '🍓', '🥑', '🐉', '🦈', '🦅', '🦉', '🐝', '🦋',
 ];
 
 export const THEME_OPTIONS = [
-  { id: 'ocean', name: 'Ocean 🌊', classes: 'from-blue-500 to-cyan-500' },
-  { id: 'sunset', name: 'Sunset 🌅', classes: 'from-orange-500 to-pink-500' },
-  { id: 'forest', name: 'Forest 🌲', classes: 'from-emerald-500 to-teal-600' },
-  { id: 'berry', name: 'Berry 🫐', classes: 'from-purple-500 to-pink-600' },
-  { id: 'royal', name: 'Royal 👑', classes: 'from-indigo-600 to-purple-700' },
-  { id: 'midnight', name: 'Midnight 🌑', classes: 'from-gray-700 to-gray-900' },
-  { id: 'candy', name: 'Candy 🍬', classes: 'from-pink-400 to-amber-400' },
-  { id: 'hero', name: 'Hero 🦸', classes: 'from-red-600 to-blue-600' },
-  { id: 'gold', name: 'Gold 🏆', classes: 'from-amber-400 to-orange-500' },
-  { id: 'space', name: 'Space 🌌', classes: 'from-indigo-900 to-purple-800' },
+  { id: 'ocean', name: 'Ocean Blue', classes: 'from-blue-500 to-cyan-500' },
+  { id: 'sunset', name: 'Sunset Glow', classes: 'from-orange-500 to-rose-500' },
+  { id: 'forest', name: 'Forest Mint', classes: 'from-emerald-500 to-teal-600' },
+  { id: 'berry', name: 'Berry Blast', classes: 'from-purple-500 to-pink-600' },
+  { id: 'royal', name: 'Royal Indigo', classes: 'from-indigo-600 to-violet-600' },
+  { id: 'midnight', name: 'Midnight Dark', classes: 'from-slate-800 to-slate-900' },
+  { id: 'candy', name: 'Cotton Candy', classes: 'from-pink-400 to-sky-400' },
+  { id: 'hero', name: 'Super Hero', classes: 'from-red-600 to-blue-600' },
+  { id: 'gold', name: 'Treasure Gold', classes: 'from-amber-400 to-orange-500' },
+  { id: 'space', name: 'Galaxy Space', classes: 'from-violet-900 to-indigo-900' },
 ];

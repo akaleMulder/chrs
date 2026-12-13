@@ -11,6 +11,7 @@ import TeenDashboard from './components/TeenDashboard';
 import ParentHub from './components/ParentHub';
 import SuperAdmin from './components/SuperAdmin';
 import ShareModal from './components/ShareModal';
+import SetupWizardModal from './components/SetupWizardModal';
 
 export default function App() {
   const [state, setState] = useState(loadState);
@@ -74,7 +75,7 @@ export default function App() {
       const kid = prev.members.find((m) => m.id === chore.assignedTo);
       return {
         ...prev,
-        chores: prev.chores.map((c) => (c.id === choreId ? { ...c, status: 'approved' } : c)),
+        chores: prev.chores.map((c) => (c.id === choreId ? { ...c, status: 'approved', streak: (c.streak || 0) + 1 } : c)),
         members: prev.members.map((m) =>
           m.id === chore.assignedTo
             ? { ...m, balance: +(m.balance + chore.reward).toFixed(2), monthlyEarned: +(m.monthlyEarned + chore.reward).toFixed(2), creditScore: m.ageGroup === 'teen' ? Math.min(850, m.creditScore + 5) : m.creditScore }
@@ -93,7 +94,7 @@ export default function App() {
     if (!undoData) return;
     setState((prev) => ({
       ...prev,
-      chores: prev.chores.map((c) => (c.id === undoData.choreId ? { ...c, status: 'pending_approval' } : c)),
+      chores: prev.chores.map((c) => (c.id === undoData.choreId ? { ...c, status: 'pending_approval', streak: Math.max(0, (c.streak || 1) - 1) } : c)),
       members: prev.members.map((m) =>
         m.id === undoData.memberId
           ? {
@@ -161,6 +162,56 @@ export default function App() {
     toast('Chore returned with feedback.', 'amber');
   };
 
+  const handleApplySetupWizard = ({ familyName, parentPin, monthlyTarget, kids }) => {
+    const themes = [
+      'from-emerald-500 to-teal-600',
+      'from-purple-500 to-pink-600',
+      'from-blue-500 to-cyan-500',
+      'from-orange-500 to-rose-500',
+    ];
+    const avatars = ['🌟', '🎨', '⚽', '🚀', '🦄', '🎧'];
+    const newMembers = kids.map((k, idx) => ({
+      id: `kid-${k.name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'child'}-${Date.now().toString(36).slice(-3)}-${idx}`,
+      name: k.name,
+      age: k.age,
+      ageGroup: k.ageGroup,
+      avatar: k.ageGroup === 'teen' ? '🎧' : avatars[idx % avatars.length],
+      theme: themes[idx % themes.length],
+      kidCode: String(Math.floor(1000 + Math.random() * 9000)),
+      balance: 0,
+      savings: 0,
+      monthlyEarned: 0,
+      monthlyTarget,
+      creditScore: 680,
+      splits: { spend: 50, save: 40, give: 10 },
+      goals: [{ id: `g-${Date.now()}-${idx}`, title: 'First Savings Goal', target: monthlyTarget, saved: 0, emoji: '🎯' }],
+      loans: [],
+      completedLessons: [],
+    }));
+
+    const base = getDefaultState();
+    setState({
+      ...base,
+      familyName,
+      parentPin,
+      members: newMembers,
+    });
+    setParentUnlocked(true);
+    setModal(null);
+    setActiveView('parent');
+    toast(`Welcome, ${familyName}! Your clean $0.00 ledger is ready.`, 'emerald');
+  };
+
+  const handleAddGoal = (memberId, goal) => {
+    setState((prev) => ({
+      ...prev,
+      members: prev.members.map((m) =>
+        m.id === memberId ? { ...m, goals: [...m.goals, { id: `g-${Date.now()}`, saved: 0, ...goal }] } : m
+      ),
+    }));
+    toast(`Added goal "${goal.title}"!`, 'emerald');
+  };
+
   const activeMember = state.members.find((m) => m.id === activeMemberId) || state.members[0];
   const isDark = activeView === 'member' && activeMember?.ageGroup === 'teen';
   const unreadCount = state.notifications.filter((n) => !n.read).length;
@@ -181,7 +232,15 @@ export default function App() {
 
       <div className="flex-1">
         {activeView === 'switcher' && (
-          <ProfileSwitcher familyName={state.familyName} members={state.members} onSelectMember={selectMember} onOpenParent={() => handleNav('parent')} onOpenKidCode={() => { setInputVal(''); setModal('kidcode'); }} />
+          <ProfileSwitcher
+            familyName={state.familyName}
+            parentPin={state.parentPin}
+            members={state.members}
+            onSelectMember={selectMember}
+            onOpenParent={() => handleNav('parent')}
+            onOpenKidCode={() => { setInputVal(''); setModal('kidcode'); }}
+            onOpenSetup={() => setModal('setup')}
+          />
         )}
 
         {activeView === 'member' && activeMember && (
@@ -246,6 +305,21 @@ export default function App() {
               weeklyInterestRate={state.weeklyInterestRate}
               onCompleteChore={handleCompleteChore}
               onTransferGoal={(memberId, goalId) => { setModalCtx({ memberId, goalId }); setInputVal('1.00'); setModal('transfer'); }}
+              onAddGoal={handleAddGoal}
+              onClaimGoal={(memberId, goalId) => {
+                const m = state.members.find((x) => x.id === memberId);
+                const g = m?.goals.find((x) => x.id === goalId);
+                if (!g) return;
+                setState((prev) => ({
+                  ...prev,
+                  members: prev.members.map((x) =>
+                    x.id === memberId ? { ...x, goals: x.goals.filter((item) => item.id !== goalId) } : x
+                  ),
+                  transactions: [{ id: `t-${Date.now()}`, memberId, type: 'goal_claimed', amount: 0, note: `🎉 Goal Reached: ${g.title} (${fmt(g.saved)})`, date: 'Just now' }, ...prev.transactions],
+                }));
+                fire();
+                toast(`Congrats! "${g.title}" claimed!`, 'emerald');
+              }}
               onVaultTransfer={(memberId, type, amt) => {
                 const m = state.members.find((x) => x.id === memberId);
                 if (!m || isNaN(amt) || amt <= 0) { toast('Enter a valid amount.', 'rose'); return; }
@@ -286,12 +360,29 @@ export default function App() {
                 }));
                 toast('Cash out request sent to Parent Hub!', 'emerald');
               }}
+              onCancelCashOut={(reqId) => {
+                setState((prev) => ({ ...prev, payoutRequests: prev.payoutRequests.filter((r) => r.id !== reqId) }));
+                toast('Cash out request cancelled.', 'amber');
+              }}
               onUpdateProfileStyle={(memberId, patch) => {
                 setState((prev) => ({
                   ...prev,
                   members: prev.members.map((m) => (m.id === memberId ? { ...m, ...patch } : m)),
                 }));
                 toast('Updated look!', 'emerald');
+              }}
+              onCompleteLesson={(memberId, lessonId, lessonTitle) => {
+                const m = state.members.find((x) => x.id === memberId);
+                const existing = m?.completedLessons || [];
+                if (existing.includes(lessonId)) return;
+                setState((prev) => ({
+                  ...prev,
+                  members: prev.members.map((x) =>
+                    x.id === memberId ? { ...x, completedLessons: [...(x.completedLessons || []), lessonId] } : x
+                  ),
+                }));
+                fire();
+                toast(`Mastered "${lessonTitle}"!`, 'emerald');
               }}
             />
           )
@@ -310,6 +401,20 @@ export default function App() {
             onReopenChore={(choreId) => {
               setState((prev) => ({ ...prev, chores: prev.chores.map((c) => (c.id === choreId ? { ...c, status: 'open', proofUrl: null, rejectionReason: '' } : c)) }));
               toast('Chore re-opened for next cycle!', 'indigo');
+            }}
+            onBulkResetChores={(freq) => {
+              let count = 0;
+              setState((prev) => ({
+                ...prev,
+                chores: prev.chores.map((c) => {
+                  if (c.status === 'approved' && c.frequency === freq) {
+                    count += 1;
+                    return { ...c, status: 'open', proofUrl: null, rejectionReason: '' };
+                  }
+                  return c;
+                }),
+              }));
+              toast(count > 0 ? `Re-opened ${count} ${freq.toLowerCase()} chore(s)!` : `No paid ${freq.toLowerCase()} chores to reset.`, count > 0 ? 'indigo' : 'amber');
             }}
             onApproveCashOut={(reqId) => {
               const req = state.payoutRequests.find((r) => r.id === reqId);
@@ -330,7 +435,7 @@ export default function App() {
               const kid = state.members.find((m) => m.id === assignedTo);
               setState((prev) => ({
                 ...prev,
-                chores: [{ id: `c-${Date.now()}`, assignedTo, title, tier: tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit'), frequency: frequency || 'Weekly', reward, photoRequired, requireApproval: requireApproval ?? true, status: 'open', proofUrl: null, rejectionReason: '' }, ...prev.chores],
+                chores: [{ id: `c-${Date.now()}`, assignedTo, title, tier: tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit'), frequency: frequency || 'Weekly', reward, photoRequired, requireApproval: requireApproval ?? true, status: 'open', streak: 0, proofUrl: null, rejectionReason: '' }, ...prev.chores],
               }));
               toast(`Assigned "${title}" to ${kid ? kid.name : 'child'}!`, 'emerald');
             }}
@@ -344,7 +449,7 @@ export default function App() {
               ].filter(Boolean);
               setState((prev) => ({
                 ...prev,
-                chores: [...starter.map((item, idx) => ({ id: `c-${Date.now()}-${idx}`, assignedTo: memberId, title: item.title, tier: item.tier, frequency: item.frequency, reward: item.reward, photoRequired: item.photoRequired, requireApproval: true, status: 'open', proofUrl: null, rejectionReason: '' })), ...prev.chores],
+                chores: [...starter.map((item, idx) => ({ id: `c-${Date.now()}-${idx}`, assignedTo: memberId, title: item.title, tier: item.tier, frequency: item.frequency, reward: item.reward, photoRequired: item.photoRequired, requireApproval: true, status: 'open', streak: 0, proofUrl: null, rejectionReason: '' })), ...prev.chores],
               }));
               toast('Loaded $5.00/wk ($20/mo) chore pack!', 'emerald');
             }}
@@ -391,17 +496,74 @@ export default function App() {
               toast('Investment broken (principal returned).', 'amber');
             }}
             onToggleVacationMode={() => setState((prev) => ({ ...prev, vacationMode: !prev.vacationMode }))}
-            onToggleAgeGroup={(memberId, ageGroup) => {
-              setState((prev) => ({ ...prev, members: prev.members.map((m) => (m.id === memberId ? { ...m, ageGroup } : m)) }));
-              toast(`Updated mode to ${ageGroup === 'teen' ? 'Teen Fintech' : 'Kid Mode'}!`, 'indigo');
+            onUpdateFamilySettings={({ familyName, parentPin }) => {
+              if (!/^\d{4}$/.test(parentPin)) {
+                toast('Parent PIN must be 4 digits.', 'rose');
+                return;
+              }
+              setState((prev) => ({ ...prev, familyName: familyName.trim() || prev.familyName, parentPin }));
+              toast('Family settings saved!', 'emerald');
+            }}
+            onUpdateKid={(memberId, patch) => {
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.map((m) => (m.id === memberId ? { ...m, ...patch } : m)),
+              }));
+            }}
+            onDeleteKid={(memberId) => {
+              if (state.members.length <= 1) {
+                toast('Keep at least one child profile.', 'amber');
+                return;
+              }
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.filter((m) => m.id !== memberId),
+                chores: prev.chores.filter((c) => c.assignedTo !== memberId),
+                payoutRequests: prev.payoutRequests.filter((r) => r.memberId !== memberId),
+                investments: prev.investments.filter((i) => i.kidId !== memberId),
+              }));
+              toast('Child profile removed.', 'amber');
+            }}
+            onAdjustBalance={(memberId, delta, note) => {
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.map((m) =>
+                  m.id === memberId ? { ...m, balance: Math.max(0, +(m.balance + delta).toFixed(2)) } : m
+                ),
+                transactions: [{ id: `t-${Date.now()}`, memberId, type: 'adjustment', amount: delta, note, date: 'Just now' }, ...prev.transactions],
+              }));
+              toast(`Balance adjusted (${delta >= 0 ? '+' : ''}${fmt(delta)})!`, delta >= 0 ? 'emerald' : 'amber');
+            }}
+            onAddGoal={handleAddGoal}
+            onDeleteGoal={(memberId, goalId) => {
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.map((m) =>
+                  m.id === memberId ? { ...m, goals: m.goals.filter((g) => g.id !== goalId) } : m
+                ),
+              }));
+              toast('Goal removed.', 'amber');
             }}
             onAddKid={({ name, age, ageGroup }) => {
               setState((prev) => ({
                 ...prev,
-                members: [...prev.members, { id: `kid-${name.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36).slice(-3)}`, name, age, ageGroup, avatar: ageGroup === 'teen' ? '🎧' : '🌟', theme: 'from-blue-500 to-cyan-500', kidCode: String(Math.floor(1000 + Math.random() * 9000)), balance: 0, savings: 0, monthlyEarned: 0, monthlyTarget: 20, creditScore: 680, splits: { spend: 50, save: 40, give: 10 }, goals: [{ id: `g-${Date.now()}`, title: 'First Savings Goal', target: 20, saved: 0, emoji: '🎯' }], loans: [] }],
+                members: [...prev.members, { id: `kid-${name.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36).slice(-3)}`, name, age, ageGroup, avatar: ageGroup === 'teen' ? '🎧' : '🌟', theme: 'from-blue-500 to-cyan-500', kidCode: String(Math.floor(1000 + Math.random() * 9000)), balance: 0, savings: 0, monthlyEarned: 0, monthlyTarget: 20, creditScore: 680, splits: { spend: 50, save: 40, give: 10 }, goals: [{ id: `g-${Date.now()}`, title: 'First Savings Goal', target: 20, saved: 0, emoji: '🎯' }], loans: [], completedLessons: [] }],
               }));
               toast(`Added ${name}!`, 'emerald');
             }}
+            onStartNewMonth={() => {
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.map((m) => ({ ...m, monthlyEarned: 0 })),
+                chores: prev.chores.map((c) => (c.status === 'approved' ? { ...c, status: 'open', proofUrl: null, rejectionReason: '' } : c)),
+              }));
+              toast('Started a fresh month! Monthly progress reset & chores re-opened.', 'indigo');
+            }}
+            onImportState={(imported) => {
+              setState({ ...getDefaultState(), ...imported });
+              toast('Family backup restored!', 'emerald');
+            }}
+            onOpenSetup={() => setModal('setup')}
             onOpenShare={() => setModal('share')}
             onPrintFridge={() => window.print()}
           />
@@ -447,13 +609,24 @@ export default function App() {
 
       {modal === 'share' && <ShareModal members={state.members} onClose={() => setModal(null)} onToast={toast} />}
 
+      {modal === 'setup' && (
+        <SetupWizardModal
+          initialFamilyName={state.familyName}
+          initialTarget={state.members[0]?.monthlyTarget || 20}
+          onClose={() => setModal(null)}
+          onComplete={handleApplySetupWizard}
+        />
+      )}
+
       {modal === 'pin' && (
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
             <h3 className="text-lg font-bold mb-2">Parent Hub Access</h3>
-            <p className="text-sm text-slate-600 mb-4">Enter your 4-digit Parent PIN (default: <code>1234</code>).</p>
+            <p className="text-sm text-slate-600 mb-4">
+              {state.parentPin === '1234' ? <>Enter your 4-digit Parent PIN (default: <code>1234</code>).</> : 'Enter your 4-digit Parent PIN.'}
+            </p>
             <input autoFocus type="password" maxLength={4} value={inputVal} onChange={(e) => setInputVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && inputVal === state.parentPin) { setParentUnlocked(true); setActiveView('parent'); setModal(null); } }} className="w-full text-center text-2xl tracking-[0.5em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4" />
-            <button onClick={() => { if (inputVal === state.parentPin) { setParentUnlocked(true); setActiveView('parent'); setModal(null); } else { toast('Incorrect PIN (hint: 1234)', 'rose'); } }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl">Unlock Parent Hub</button>
+            <button onClick={() => { if (inputVal === state.parentPin) { setParentUnlocked(true); setActiveView('parent'); setModal(null); } else { toast('Incorrect PIN.', 'rose'); } }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl">Unlock Parent Hub</button>
           </div>
         </div>
       )}
@@ -505,6 +678,13 @@ export default function App() {
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
             <h3 className="text-lg font-bold mb-2">Move to Savings Goal</h3>
+            <div className="flex gap-1.5 mb-3">
+              {['0.50', '1.00', '2.00', '5.00'].map((amt) => (
+                <button key={amt} onClick={() => setInputVal(amt)} className="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 text-xs font-mono-num font-bold text-slate-700">
+                  ${amt}
+                </button>
+              ))}
+            </div>
             <input value={inputVal} onChange={(e) => setInputVal(e.target.value)} type="number" step="0.25" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
             <button onClick={() => { const amt = parseFloat(inputVal); const m = state.members.find((x) => x.id === modalCtx.memberId); if (!m || isNaN(amt) || amt <= 0 || amt > m.balance) { toast('Enter an amount within your balance.', 'rose'); return; } setState((prev) => ({ ...prev, members: prev.members.map((x) => x.id === modalCtx.memberId ? { ...x, balance: +(x.balance - amt).toFixed(2), goals: x.goals.map((g) => (g.id === modalCtx.goalId ? { ...g, saved: +(g.saved + amt).toFixed(2) } : g)) } : x), transactions: [{ id: `t-${Date.now()}`, memberId: modalCtx.memberId, type: 'savings_transfer', amount: -amt, note: 'Saved toward goal', date: 'Just now' }, ...prev.transactions] })); fire(); setModal(null); toast(`Moved ${fmt(amt)} to Savings Goal!`, 'emerald'); }} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">Confirm Transfer</button>
           </div>

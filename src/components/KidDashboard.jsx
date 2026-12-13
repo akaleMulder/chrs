@@ -29,16 +29,24 @@ export default function KidDashboard({
   weeklyInterestRate,
   onCompleteChore,
   onTransferGoal,
+  onAddGoal,
+  onClaimGoal,
   onVaultTransfer,
   onInvest,
   onRequestCashOut,
+  onCancelCashOut,
   onUpdateProfileStyle,
+  onCompleteLesson,
 }) {
   const [tab, setTab] = useState('earn');
   const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * MONEY_TIPS.length));
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showCashOutModal, setShowCashOutModal] = useState(false);
+  const [showNewGoalModal, setShowNewGoalModal] = useState(false);
+  const [newGoalTitle, setNewGoalTitle] = useState('');
+  const [newGoalTarget, setNewGoalTarget] = useState('20');
+  const [newGoalEmoji, setNewGoalEmoji] = useState('🎯');
   const [cashAmt, setCashAmt] = useState('');
   const [cashReason, setCashReason] = useState('');
   const [vaultModal, setVaultModal] = useState(null); // 'deposit' | 'withdraw'
@@ -85,7 +93,7 @@ export default function KidDashboard({
 
           <div className="bg-white/15 rounded-2xl p-4">
             <div className="flex justify-between text-xs font-semibold mb-1.5">
-              <span>$20/Month Allowance Goal</span>
+              <span>${member.monthlyTarget}/Month Allowance Goal</span>
               <span className="font-mono-num">{fmt(member.monthlyEarned)} / {fmt(member.monthlyTarget)} ({pacingPct}%)</span>
             </div>
             <div className="w-full h-3 bg-black/20 rounded-full overflow-hidden">
@@ -134,35 +142,61 @@ export default function KidDashboard({
               <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4">
                 <div className="text-xs font-bold text-orange-700 uppercase mb-2">Pending Cash Out Requests</div>
                 {myPendingCash.map((r) => (
-                  <div key={r.id} className="flex justify-between text-sm font-medium text-slate-800 py-1">
+                  <div key={r.id} className="flex items-center justify-between text-sm font-medium text-slate-800 py-1 gap-2">
                     <span>{r.reason} (waiting for parent)</span>
-                    <span className="font-mono-num text-orange-700">-{fmt(r.amount)}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono-num text-orange-700">-{fmt(r.amount)}</span>
+                      <button onClick={() => onCancelCashOut(r.id)} className="text-xs text-rose-600 hover:underline font-bold">
+                        Cancel
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
 
             <section>
-              <h2 className="text-lg font-extrabold text-slate-900 mb-3">🐷 Piggy Bank Savings Goals</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {member.goals.map((g) => {
-                  const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-                  return (
-                    <div key={g.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="font-bold text-slate-900 flex items-center gap-2"><span className="text-2xl">{g.emoji}</span>{g.title}</div>
-                        <span className="text-xs font-bold font-mono-num text-emerald-700">{fmt(g.saved)} / {fmt(g.target)}</span>
-                      </div>
-                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-3">
-                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
-                      </div>
-                      <button onClick={() => onTransferGoal(member.id, g.id)} className="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition">
-                        + Add from Balance
-                      </button>
-                    </div>
-                  );
-                })}
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-lg font-extrabold text-slate-900">🐷 Piggy Bank Savings Goals</h2>
+                <button
+                  onClick={() => { setNewGoalTitle(''); setNewGoalTarget('20'); setNewGoalEmoji('🎯'); setShowNewGoalModal(true); }}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition"
+                >
+                  + New Goal
+                </button>
               </div>
+              {member.goals.length === 0 ? (
+                <div className="bg-white border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center text-slate-500 text-sm">
+                  No savings goals yet. Tap <strong>+ New Goal</strong> to pick something awesome to save for!
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {member.goals.map((g) => {
+                    const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+                    const isReady = g.saved >= g.target;
+                    return (
+                      <div key={g.id} className={`bg-white border rounded-2xl p-5 shadow-sm ${isReady ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'}`}>
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="font-bold text-slate-900 flex items-center gap-2"><span className="text-2xl">{g.emoji}</span>{g.title}</div>
+                          <span className="text-xs font-bold font-mono-num text-emerald-700">{fmt(g.saved)} / {fmt(g.target)}</span>
+                        </div>
+                        <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+                          <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                        {isReady ? (
+                          <button onClick={() => onClaimGoal(member.id, g.id)} className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                            🎉 Goal Reached! Claim &amp; Celebrate
+                          </button>
+                        ) : (
+                          <button onClick={() => onTransferGoal(member.id, g.id)} className="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition">
+                            + Add from Balance
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </section>
 
             {!vacationMode && (
@@ -179,7 +213,14 @@ export default function KidDashboard({
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <span className="text-[11px] font-semibold text-slate-500">{c.tier} · {c.frequency}</span>
-                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+                            <div className="flex items-center gap-1.5">
+                              {c.streak > 0 && (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700">
+                                  🔥 {c.streak}x
+                                </span>
+                              )}
+                              <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+                            </div>
                           </div>
                           <h3 className="font-bold text-slate-900">{c.title}</h3>
                           {c.rejectionReason && <p className="text-xs text-rose-600 mt-1 bg-rose-50 px-2.5 py-1.5 rounded-lg">Parent note: {c.rejectionReason}</p>}
@@ -288,7 +329,12 @@ export default function KidDashboard({
         )}
 
         {/* LEARN TAB */}
-        {tab === 'learn' && <LearningHub />}
+        {tab === 'learn' && (
+          <LearningHub
+            completedLessons={member.completedLessons || []}
+            onCompleteLesson={(lessonId, lessonTitle) => onCompleteLesson(member.id, lessonId, lessonTitle)}
+          />
+        )}
       </div>
 
       {/* Theme Picker Modal */}
@@ -329,6 +375,30 @@ export default function KidDashboard({
         </div>
       )}
 
+      {/* New Goal Modal */}
+      {showNewGoalModal && (
+        <div onClick={() => setShowNewGoalModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-extrabold mb-3">Create a Savings Goal 🎯</h3>
+            <div className="grid grid-cols-4 gap-2 mb-3">
+              <input value={newGoalEmoji} onChange={(e) => setNewGoalEmoji(e.target.value)} type="text" maxLength={2} className="border border-slate-300 rounded-xl px-3 py-2 text-center text-lg" />
+              <input value={newGoalTitle} onChange={(e) => setNewGoalTitle(e.target.value)} type="text" placeholder="What are you saving for?" className="col-span-3 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            </div>
+            <input value={newGoalTarget} onChange={(e) => setNewGoalTarget(e.target.value)} type="number" step="1" placeholder="Target ($)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
+            <button
+              onClick={() => {
+                if (!newGoalTitle.trim()) return;
+                onAddGoal(member.id, { title: newGoalTitle.trim(), target: Math.max(1, parseFloat(newGoalTarget) || 20), emoji: newGoalEmoji.trim() || '🎯' });
+                setShowNewGoalModal(false);
+              }}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm"
+            >
+              Add Savings Goal
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Cash Out Modal */}
       {showCashOutModal && (
         <div onClick={() => setShowCashOutModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -349,7 +419,14 @@ export default function KidDashboard({
         <div onClick={() => setVaultModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
             <h3 className="text-lg font-extrabold mb-1">{vaultModal === 'deposit' ? 'Add to Vault 🔒' : 'Withdraw from Vault 💸'}</h3>
-            <p className="text-xs text-slate-500 mb-4">Available: {vaultModal === 'deposit' ? fmt(member.balance) : fmt(member.savings)}</p>
+            <p className="text-xs text-slate-500 mb-3">Available: {vaultModal === 'deposit' ? fmt(member.balance) : fmt(member.savings)}</p>
+            <div className="flex gap-1.5 mb-3">
+              {['0.50', '1.00', '2.00', '5.00'].map((amt) => (
+                <button key={amt} onClick={() => setVaultAmt(amt)} className="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 text-xs font-mono-num font-bold text-slate-700">
+                  ${amt}
+                </button>
+              ))}
+            </div>
             <input value={vaultAmt} onChange={(e) => setVaultAmt(e.target.value)} type="number" step="0.25" placeholder="0.00" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
             <button onClick={() => { onVaultTransfer(member.id, vaultModal, parseFloat(vaultAmt)); setVaultModal(null); }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm">
               Confirm
