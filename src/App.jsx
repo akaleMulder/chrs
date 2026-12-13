@@ -13,6 +13,21 @@ import SuperAdmin from './components/SuperAdmin';
 import ShareModal from './components/ShareModal';
 import SetupWizardModal from './components/SetupWizardModal';
 
+const advanceRotation = (c) => {
+  if (Array.isArray(c.rotation) && c.rotation.length > 1) {
+    const nextIdx = ((c.rotationIndex || 0) + 1) % c.rotation.length;
+    return {
+      ...c,
+      rotationIndex: nextIdx,
+      assignedTo: c.rotation[nextIdx],
+      status: 'open',
+      proofUrl: null,
+      rejectionReason: '',
+    };
+  }
+  return { ...c, status: 'open', proofUrl: null, rejectionReason: '' };
+};
+
 export default function App() {
   const [state, setState] = useState(loadState);
   const [activeView, setActiveView] = useState('switcher');
@@ -427,8 +442,21 @@ export default function App() {
               toast('Chore removed.', 'amber');
             }}
             onReopenChore={(choreId) => {
-              setState((prev) => ({ ...prev, chores: prev.chores.map((c) => (c.id === choreId ? { ...c, status: 'open', proofUrl: null, rejectionReason: '' } : c)) }));
-              toast('Chore re-opened for next cycle!', 'indigo');
+              const target = state.chores.find((c) => c.id === choreId);
+              const rotated = target?.rotation?.length > 1;
+              setState((prev) => ({ ...prev, chores: prev.chores.map((c) => (c.id === choreId ? advanceRotation(c) : c)) }));
+              toast(rotated ? 'Chore re-opened & rotated to next kid!' : 'Chore re-opened for next cycle!', 'indigo');
+            }}
+            onRotateChore={(choreId) => {
+              const target = state.chores.find((c) => c.id === choreId);
+              if (!target || !Array.isArray(target.rotation) || target.rotation.length < 2) return;
+              const nextIdx = ((target.rotationIndex || 0) + 1) % target.rotation.length;
+              const nextKid = state.members.find((m) => m.id === target.rotation[nextIdx]);
+              setState((prev) => ({
+                ...prev,
+                chores: prev.chores.map((c) => (c.id === choreId ? advanceRotation(c) : c)),
+              }));
+              toast(`Turn passed to ${nextKid ? nextKid.name : 'next kid'}!`, 'indigo');
             }}
             onBulkResetChores={(freq) => {
               let count = 0;
@@ -437,12 +465,29 @@ export default function App() {
                 chores: prev.chores.map((c) => {
                   if (c.status === 'approved' && c.frequency === freq) {
                     count += 1;
-                    return { ...c, status: 'open', proofUrl: null, rejectionReason: '' };
+                    return advanceRotation(c);
                   }
                   return c;
                 }),
               }));
               toast(count > 0 ? `Re-opened ${count} ${freq.toLowerCase()} chore(s)!` : `No paid ${freq.toLowerCase()} chores to reset.`, count > 0 ? 'indigo' : 'amber');
+            }}
+            onBulkUpdateRewards={(updatesMap, memberTargetUpdates) => {
+              const ids = Object.keys(updatesMap);
+              if (ids.length === 0) return;
+              setState((prev) => ({
+                ...prev,
+                chores: prev.chores.map((c) => {
+                  if (!(c.id in updatesMap)) return c;
+                  const r = updatesMap[c.id];
+                  const tier = r >= 1.25 ? 'Tier 3 · Weekend Bounty' : r > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit';
+                  return { ...c, reward: r, tier };
+                }),
+                members: memberTargetUpdates
+                  ? prev.members.map((m) => (m.id in memberTargetUpdates ? { ...m, monthlyTarget: memberTargetUpdates[m.id] } : m))
+                  : prev.members,
+              }));
+              toast(`Updated ${ids.length} chore value(s) to fit monthly budget!`, 'emerald');
             }}
             onAcceptSuggestion={(sugId, finalReward, comment) => {
               const sug = (state.choreSuggestions || []).find((s) => s.id === sugId);
@@ -486,13 +531,34 @@ export default function App() {
               setState((prev) => ({ ...prev, payoutRequests: prev.payoutRequests.map((r) => (r.id === reqId ? { ...r, status: 'declined' } : r)) }));
               toast('Cash out declined.', 'amber');
             }}
-            onAddChore={({ title, assignedTo, reward, photoRequired, requireApproval, tier, frequency }) => {
-              const kid = state.members.find((m) => m.id === assignedTo);
+            onAddChore={({ title, assignedTo, rotation, reward, photoRequired, requireApproval, tier, frequency }) => {
+              const isRot = Array.isArray(rotation) && rotation.length > 1;
+              const activeId = isRot ? rotation[0] : assignedTo;
+              const kid = state.members.find((m) => m.id === activeId);
               setState((prev) => ({
                 ...prev,
-                chores: [{ id: `c-${Date.now()}`, assignedTo, title, tier: tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit'), frequency: frequency || 'Weekly', reward, photoRequired, requireApproval: requireApproval ?? true, status: 'open', streak: 0, proofUrl: null, rejectionReason: '' }, ...prev.chores],
+                chores: [{
+                  id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                  assignedTo: activeId,
+                  ...(isRot ? { rotation, rotationIndex: 0 } : {}),
+                  title,
+                  tier: tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit'),
+                  frequency: frequency || 'Weekly',
+                  reward,
+                  photoRequired,
+                  requireApproval: requireApproval ?? true,
+                  status: 'open',
+                  streak: 0,
+                  proofUrl: null,
+                  rejectionReason: '',
+                }, ...prev.chores],
               }));
-              toast(`Assigned "${title}" to ${kid ? kid.name : 'child'}!`, 'emerald');
+              toast(
+                isRot
+                  ? `Added alternating "${title}" (starts with ${kid ? kid.name : 'first kid'})!`
+                  : `Assigned "${title}" to ${kid ? kid.name : 'child'}!`,
+                'emerald'
+              );
             }}
             onLoadPack={(memberId) => {
               const starter = [
@@ -573,7 +639,21 @@ export default function App() {
               setState((prev) => ({
                 ...prev,
                 members: prev.members.filter((m) => m.id !== memberId),
-                chores: prev.chores.filter((c) => c.assignedTo !== memberId),
+                chores: prev.chores
+                  .map((c) => {
+                    if (Array.isArray(c.rotation) && c.rotation.includes(memberId)) {
+                      const nextRot = c.rotation.filter((id) => id !== memberId);
+                      if (nextRot.length === 0) return null;
+                      if (nextRot.length === 1) {
+                        const { rotation: _r, rotationIndex: _ri, ...rest } = c;
+                        return { ...rest, assignedTo: nextRot[0] };
+                      }
+                      const nextIdx = (c.rotationIndex || 0) % nextRot.length;
+                      return { ...c, rotation: nextRot, rotationIndex: nextIdx, assignedTo: c.assignedTo === memberId ? nextRot[nextIdx] : c.assignedTo };
+                    }
+                    return c.assignedTo === memberId ? null : c;
+                  })
+                  .filter(Boolean),
                 payoutRequests: prev.payoutRequests.filter((r) => r.memberId !== memberId),
                 investments: prev.investments.filter((i) => i.kidId !== memberId),
               }));
@@ -610,7 +690,7 @@ export default function App() {
               setState((prev) => ({
                 ...prev,
                 members: prev.members.map((m) => ({ ...m, monthlyEarned: 0 })),
-                chores: prev.chores.map((c) => (c.status === 'approved' ? { ...c, status: 'open', proofUrl: null, rejectionReason: '' } : c)),
+                chores: prev.chores.map((c) => (c.status === 'approved' ? advanceRotation(c) : c)),
               }));
               toast('Started a fresh month! Monthly progress reset & chores re-opened.', 'indigo');
             }}

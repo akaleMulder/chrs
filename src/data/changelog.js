@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.6.0',
+    date: '2026-12-13',
+    changes: [
+      'Clarified Weekend frequency as 1x per weekend across dropdowns, badges, and monthly math, and added Reset Weekend.',
+      'Added Alternating Chores (turn-based rotation across kids) with automatic turn passing on reset/re-open and a manual Next Turn button.',
+      'Added Monthly Budget Auto-Pricer to automatically calculate chore payouts based on chore count, cadence, and target monthly budget.',
+    ],
+  },
+  {
     version: '2.5.0',
     date: '2026-12-13',
     changes: [

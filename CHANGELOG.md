@@ -1,3 +1,8 @@
+## v2.6.0 (2026-12-13)
+- Clarified **Weekend** frequency as **1× per weekend** across dropdowns, badges, and monthly math, and added **↻ Reset Weekend**.
+- Added **Alternating Chores** (turn-based rotation across kids) with automatic turn passing on reset/re-open, a manual **⇄ Next** button, and **⇄ Your Turn** badges on Kid/Teen dashboards.
+- Added **Monthly Budget Auto-Pricer** (`⚖️ Auto-Price`) to calculate chore payouts automatically from chore count, cadence, and your monthly budget.
+
 # Changelog
 
 ## [2.5.0] - 2026-12-13

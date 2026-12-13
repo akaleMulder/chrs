@@ -232,6 +232,11 @@ export default function KidDashboard({
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <span className="text-[11px] font-semibold text-slate-500">{c.tier} · {c.frequency}</span>
                             <div className="flex items-center gap-1.5">
+                              {Array.isArray(c.rotation) && c.rotation.length > 1 && (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">
+                                  ⇄ Your Turn
+                                </span>
+                              )}
                               {c.streak > 0 && (
                                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700">
                                   🔥 {c.streak}x
@@ -516,7 +521,7 @@ export default function KidDashboard({
                   <option value="One-Time">One-Time</option>
                   <option value="Daily">Daily</option>
                   <option value="Weekly">Weekly</option>
-                  <option value="Weekend">Weekend</option>
+                  <option value="Weekend">Weekend (1×/wknd)</option>
                 </Select>
               </div>
             </div>

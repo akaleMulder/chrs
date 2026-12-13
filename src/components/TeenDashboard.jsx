@@ -109,7 +109,12 @@ export default function TeenDashboard({ member, vacationMode, chores, transactio
                 {myChores.map((c) => (
                   <div key={c.id} className="bg-[#111827] border border-[#1F2937] rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-[11px] text-slate-400">{c.tier} · {c.status.replace('_', ' ')}</div>
+                      <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-1.5">
+                        <span>{c.tier} · {c.status.replace('_', ' ')}</span>
+                        {Array.isArray(c.rotation) && c.rotation.length > 1 && (
+                          <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-semibold text-[10px]">⇄ Your Turn</span>
+                        )}
+                      </div>
                       <div className="font-semibold text-white text-sm">{c.title}</div>
                       {c.rejectionReason && <p className="text-xs text-rose-400 mt-1">Parent note: {c.rejectionReason}</p>}
                     </div>
