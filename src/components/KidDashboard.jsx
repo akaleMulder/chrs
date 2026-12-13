@@ -22,12 +22,15 @@ export default function KidDashboard({
   member,
   vacationMode,
   chores,
+  choreSuggestions = [],
   transactions,
   investmentOptions,
   investments,
   payoutRequests,
   weeklyInterestRate,
   onCompleteChore,
+  onSuggestChore,
+  onDismissSuggestion,
   onTransferGoal,
   onAddGoal,
   onClaimGoal,
@@ -44,6 +47,11 @@ export default function KidDashboard({
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showCashOutModal, setShowCashOutModal] = useState(false);
   const [showNewGoalModal, setShowNewGoalModal] = useState(false);
+  const [showSuggestModal, setShowSuggestModal] = useState(false);
+  const [sugTitle, setSugTitle] = useState('');
+  const [sugReward, setSugReward] = useState('0.75');
+  const [sugFreq, setSugFreq] = useState('Weekly');
+  const [sugNote, setSugNote] = useState('');
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [newGoalTarget, setNewGoalTarget] = useState('20');
   const [newGoalEmoji, setNewGoalEmoji] = useState('🎯');
@@ -56,6 +64,7 @@ export default function KidDashboard({
 
   const dailyTip = MONEY_TIPS[tipIdx % MONEY_TIPS.length];
   const myChores = chores.filter((c) => c.assignedTo === member.id);
+  const mySuggestions = choreSuggestions.filter((s) => s.memberId === member.id);
   const myTx = transactions.filter((t) => t.memberId === member.id).slice(0, 8);
   const myInvestments = investments.filter((i) => i.kidId === member.id && i.status === 'active');
   const myPendingCash = payoutRequests.filter((r) => r.memberId === member.id && r.status === 'pending');
@@ -201,7 +210,15 @@ export default function KidDashboard({
 
             {!vacationMode && (
               <section>
-                <h2 className="text-lg font-extrabold text-slate-900 mb-3">✅ My Chores</h2>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-extrabold text-slate-900">✅ My Chores</h2>
+                  <button
+                    onClick={() => { setSugTitle(''); setSugReward('0.75'); setSugFreq('Weekly'); setSugNote(''); setShowSuggestModal(true); }}
+                    className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition"
+                  >
+                    + Suggest a Chore
+                  </button>
+                </div>
                 {myChores.length === 0 ? (
                   <div className="bg-white border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center text-slate-500 text-sm">
                     No chores assigned yet! Ask a parent to add chores in Parent Hub.
@@ -235,6 +252,37 @@ export default function KidDashboard({
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {mySuggestions.length > 0 && (
+                  <div className="mt-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                    <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">💡 My Chore Suggestions</div>
+                    <div className="space-y-2">
+                      {mySuggestions.map((s) => (
+                        <div key={s.id} className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 text-xs">
+                          <div>
+                            <div className="font-bold text-slate-900">{s.title} · <span className="font-mono-num text-emerald-700">{fmt(s.suggestedReward)}</span> ({s.frequency})</div>
+                            {s.note && <div className="text-slate-500 mt-0.5">&ldquo;{s.note}&rdquo;</div>}
+                            {s.parentComment && (
+                              <div className={`mt-1 font-semibold ${s.status === 'accepted' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                Parent comment: {s.parentComment}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className={`px-2 py-0.5 rounded-full font-bold ${
+                              s.status === 'pending' ? 'bg-amber-100 text-amber-800' : s.status === 'accepted' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                            }`}>
+                              {s.status === 'pending' ? 'Waiting' : s.status === 'accepted' ? 'Added ✓' : 'Declined'}
+                            </span>
+                            {s.status !== 'pending' && (
+                              <button onClick={() => onDismissSuggestion(s.id)} className="text-slate-400 hover:text-slate-600 font-bold" title="Dismiss">✕</button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </section>
@@ -444,6 +492,43 @@ export default function KidDashboard({
             <input value={investAmt} onChange={(e) => setInvestAmt(e.target.value)} type="number" step="0.25" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
             <button onClick={() => { onInvest(member.id, investPlan, parseFloat(investAmt)); setInvestPlan(null); }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm">
               Invest Now 🚀
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Suggest a Chore Modal */}
+      {showSuggestModal && (
+        <div onClick={() => setShowSuggestModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
+            <h3 className="text-lg font-extrabold mb-1">Suggest a New Chore 💡</h3>
+            <p className="text-xs text-slate-500 mb-4">Pitch a chore idea to your parents—they can approve it or reply with a comment.</p>
+            <input value={sugTitle} onChange={(e) => setSugTitle(e.target.value)} type="text" placeholder="Chore name (e.g. Organize shoe rack)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-3" />
+            <div className="grid grid-cols-2 gap-2 mb-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Suggested Pay ($)</label>
+                <input value={sugReward} onChange={(e) => setSugReward(e.target.value)} type="number" step="0.05" min="0" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">How Often</label>
+                <select value={sugFreq} onChange={(e) => setSugFreq(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  <option value="One-Time">One-Time</option>
+                  <option value="Daily">Daily</option>
+                  <option value="Weekly">Weekly</option>
+                  <option value="Weekend">Weekend</option>
+                </select>
+              </div>
+            </div>
+            <input value={sugNote} onChange={(e) => setSugNote(e.target.value)} type="text" placeholder="Optional note (e.g. Hallway is super messy!)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-4" />
+            <button
+              onClick={() => {
+                if (!sugTitle.trim()) return;
+                onSuggestChore(member.id, { title: sugTitle.trim(), suggestedReward: Math.max(0, parseFloat(sugReward) || 0), frequency: sugFreq, note: sugNote.trim() });
+                setShowSuggestModal(false);
+              }}
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm"
+            >
+              Send Suggestion to Parent
             </button>
           </div>
         </div>

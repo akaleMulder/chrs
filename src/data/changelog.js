@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.4.0',
+    date: '2026-12-12',
+    changes: [
+      'Added Kid Chore Suggestions: kids can propose new chores with a suggested reward, frequency, and note from their dashboard.',
+      'Added Parent Hub review for Chore Suggestions on the Approvals tab: parents can adjust the reward, add a comment, and Accept & Add Chore or Decline.',
+      'Kids see live status updates (Pending, Accepted, Declined) and parent comments on their suggested chores.',
+    ],
+  },
+  {
     version: '2.3.0',
     date: '2026-12-11',
     changes: [

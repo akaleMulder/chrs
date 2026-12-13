@@ -298,12 +298,28 @@ export default function App() {
               member={activeMember}
               vacationMode={state.vacationMode}
               chores={state.chores}
+              choreSuggestions={state.choreSuggestions || []}
               transactions={state.transactions}
               investmentOptions={state.investmentOptions}
               investments={state.investments}
               payoutRequests={state.payoutRequests}
               weeklyInterestRate={state.weeklyInterestRate}
               onCompleteChore={handleCompleteChore}
+              onSuggestChore={(memberId, { title, suggestedReward, frequency, note }) => {
+                const kid = state.members.find((m) => m.id === memberId);
+                setState((prev) => ({
+                  ...prev,
+                  choreSuggestions: [{ id: `cs-${Date.now()}`, memberId, title, suggestedReward, frequency, note, status: 'pending', parentComment: '' }, ...(prev.choreSuggestions || [])],
+                  notifications: [{ id: `n-${Date.now()}`, text: `${kid ? kid.name : 'A child'} suggested a chore: "${title}" (${fmt(suggestedReward)})`, time: 'Just now', read: false }, ...prev.notifications],
+                }));
+                toast('Chore suggestion sent to Parent Hub!', 'emerald');
+              }}
+              onDismissSuggestion={(sugId) => {
+                setState((prev) => ({
+                  ...prev,
+                  choreSuggestions: (prev.choreSuggestions || []).filter((s) => s.id !== sugId),
+                }));
+              }}
               onTransferGoal={(memberId, goalId) => { setModalCtx({ memberId, goalId }); setInputVal('1.00'); setModal('transfer'); }}
               onAddGoal={handleAddGoal}
               onClaimGoal={(memberId, goalId) => {
@@ -415,6 +431,33 @@ export default function App() {
                 }),
               }));
               toast(count > 0 ? `Re-opened ${count} ${freq.toLowerCase()} chore(s)!` : `No paid ${freq.toLowerCase()} chores to reset.`, count > 0 ? 'indigo' : 'amber');
+            }}
+            onAcceptSuggestion={(sugId, finalReward, comment) => {
+              const sug = (state.choreSuggestions || []).find((s) => s.id === sugId);
+              if (!sug) return;
+              const tier = finalReward >= 1.25 ? 'Tier 3 · Weekend Bounty' : finalReward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit';
+              setState((prev) => ({
+                ...prev,
+                choreSuggestions: (prev.choreSuggestions || []).map((s) =>
+                  s.id === sugId ? { ...s, status: 'accepted', suggestedReward: finalReward, parentComment: comment.trim() || 'Great idea! Added to your chores.' } : s
+                ),
+                chores: [{ id: `c-${Date.now()}`, assignedTo: sug.memberId, title: sug.title, tier, frequency: sug.frequency, reward: finalReward, photoRequired: false, requireApproval: true, status: 'open', streak: 0, proofUrl: null, rejectionReason: '' }, ...prev.chores],
+              }));
+              fire();
+              toast(`Accepted "${sug.title}" and added to chores!`, 'emerald');
+            }}
+            onRejectSuggestion={(sugId, comment) => {
+              if (!comment.trim()) {
+                toast('Please add a short comment explaining why.', 'amber');
+                return;
+              }
+              setState((prev) => ({
+                ...prev,
+                choreSuggestions: (prev.choreSuggestions || []).map((s) =>
+                  s.id === sugId ? { ...s, status: 'rejected', parentComment: comment.trim() } : s
+                ),
+              }));
+              toast('Suggestion declined with comment.', 'amber');
             }}
             onApproveCashOut={(reqId) => {
               const req = state.payoutRequests.find((r) => r.id === reqId);

@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.4.0] - 2026-12-12
+### Added
+- **Kid Chore Suggestions (`KidDashboard.jsx`, `ParentHub.jsx`):** Kids can tap **+ Suggest a Chore** on their Earn tab to pitch a new chore with a suggested payout, frequency, and note.
+- **Parent Accept / Decline with Comment:** Suggestions appear in **Parent Hub → Approvals**, where parents can tweak the reward, add an optional comment, and either **Accept & Add Chore** or **Decline** with feedback visible on the child's dashboard.
+
 ## [2.3.0] - 2026-12-11
 ### Added & Reworked
 - **Learning Hub Rework (`learningContent.js`, `LearningHub.jsx`):** Rewrote all 15 lessons with memorable story hooks, **"Try This Today"** real-life challenges, 1-question interactive quizzes, a **Lessons Mastered** progress tracker, and embedded 1–5 minute kid-friendly financial literacy videos (with YouTube fallback links).

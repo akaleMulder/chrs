@@ -24,6 +24,8 @@ export default function ParentHub({
   onDeleteChore,
   onReopenChore,
   onBulkResetChores,
+  onAcceptSuggestion,
+  onRejectSuggestion,
   onApproveCashOut,
   onDeclineCashOut,
   onAddChore,
@@ -79,10 +81,13 @@ export default function ParentHub({
   const [goalTitle, setGoalTitle] = useState('');
   const [goalTarget, setGoalTarget] = useState('25');
   const [goalEmoji, setGoalEmoji] = useState('🎯');
+  const [sugComments, setSugComments] = useState({});
+  const [sugRewards, setSugRewards] = useState({});
 
   const selectedKid = state.members.find((m) => m.id === kidId) || state.members[0];
   const pending = state.chores.filter((c) => c.status === 'pending_approval');
   const pendingCash = state.payoutRequests.filter((r) => r.status === 'pending');
+  const pendingSuggestions = (state.choreSuggestions || []).filter((s) => s.status === 'pending');
   const activeInvs = state.investments.filter((i) => i.status === 'active');
 
   const filteredChores = choreFilterKid === 'all'
@@ -91,7 +96,7 @@ export default function ParentHub({
 
   const tabs = [
     { id: 'overview', label: 'Budget & Overview' },
-    { id: 'approvals', label: `Approvals (${pending.length + pendingCash.length})` },
+    { id: 'approvals', label: `Approvals (${pending.length + pendingCash.length + pendingSuggestions.length})` },
     { id: 'chores', label: `Chores & Assign (${state.chores.length})` },
     { id: 'bank', label: 'Bank & Interest' },
     { id: 'kids', label: 'Family & Settings' },
@@ -280,6 +285,67 @@ export default function ParentHub({
                       <div className="flex gap-2">
                         <button onClick={() => onDeclineCashOut(r.id)} className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">Decline</button>
                         <button onClick={() => onApproveCashOut(r.id)} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Approve Cash Out</button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-slate-500 uppercase mb-3">Kid Chore Suggestions ({pendingSuggestions.length})</h2>
+            {pendingSuggestions.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500 text-sm">No chore suggestions from kids right now.</div>
+            ) : (
+              <div className="space-y-3">
+                {pendingSuggestions.map((s) => {
+                  const kid = state.members.find((m) => m.id === s.memberId);
+                  const rewardVal = sugRewards[s.id] ?? String(s.suggestedReward);
+                  const commentVal = sugComments[s.id] ?? '';
+                  return (
+                    <div key={s.id} className="bg-white border border-indigo-200 rounded-2xl p-5 shadow-sm space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                          <span className="text-2xl">{kid ? kid.avatar : '👤'}</span>
+                          <div>
+                            <div className="text-xs font-semibold text-indigo-600">{kid ? kid.name : 'Kid'} suggested a {s.frequency} chore</div>
+                            <h3 className="font-bold text-slate-900">{s.title}</h3>
+                            {s.note && <p className="text-xs text-slate-600 mt-0.5">&ldquo;{s.note}&rdquo;</p>}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-slate-500 font-semibold">Reward ($):</span>
+                          <input
+                            type="number"
+                            step="0.05"
+                            value={rewardVal}
+                            onChange={(e) => setSugRewards((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                            className="w-20 border border-slate-300 rounded-lg px-2 py-1 font-mono-num font-bold text-right"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={commentVal}
+                          onChange={(e) => setSugComments((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                          placeholder="Optional comment for your child (required if declining)..."
+                          className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                        />
+                        <div className="flex gap-2 shrink-0">
+                          <button
+                            onClick={() => onRejectSuggestion(s.id, commentVal)}
+                            className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
+                          >
+                            Decline
+                          </button>
+                          <button
+                            onClick={() => onAcceptSuggestion(s.id, parseFloat(rewardVal) || 0, commentVal)}
+                            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                          >
+                            Accept &amp; Add Chore
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
