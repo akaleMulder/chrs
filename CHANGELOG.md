@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.5.0] - 2026-12-13
+### Improved
+- **Compact Grouped Chores UI (`ParentHub.jsx`):** Grouped assigned chores by title, frequency, and reward into compact rows with **Shared (2+ kids)** vs. **Only [Kid]** badges, inline per-kid status/action chips, `+ [Kid]` quick-assign buttons, search, and Scope/Frequency filters.
+- **Daily, Weekly & Monthly Monetary Totals:** Added a live 4-card chore value summary (**Daily / day**, **Weekly & Weekend / wk**, **Est. Monthly / mo**, and **One-Time**) on **Chores & Assign** plus per-kid chore run-rates on **Budget & Overview**.
+- **Multi-Kid & Collapsible Forms:** Added multi-kid selection when creating custom chores, `+ All` buttons in the 28-chore catalog, and collapsible form/catalog panels so 20+ chores stay easy to scan.
+
 ## [2.4.1] - 2026-12-12
 ### Added & Fixed
 - **Edit Chores (`ParentHub.jsx`, `App.jsx`):** Added an **Edit** button on every assigned chore in Parent Hub to update its title, assigned child, reward, frequency, photo proof, and parent approval settings.

@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.5.0',
+    date: '2026-12-13',
+    changes: [
+      'Redesigned Parent Hub Chores & Assign into a compact grouped view showing Shared (2+ kids) vs. Single Kid assignments at a glance.',
+      'Added live Daily, Weekly & Weekend, and Estimated Monthly chore value totals (per kid and family-wide) plus Overview run-rates.',
+      'Added multi-kid assignment toggles, "+ All" catalog quick-assign, search, and Scope/Frequency filters.',
+    ],
+  },
+  {
     version: '2.4.1',
     date: '2026-12-12',
     changes: [
