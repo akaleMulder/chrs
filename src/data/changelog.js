@@ -1,5 +1,13 @@
 export const CHANGELOG = [
   {
+    version: '2.4.1',
+    date: '2026-12-12',
+    changes: [
+      'Added Edit Chore modal in Parent Hub to update title, assigned child, reward, frequency, photo proof, and approval settings.',
+      'Replaced all native browser select dropdowns across the app with a unified Select component featuring a properly aligned chevron caret.',
+    ],
+  },
+  {
     version: '2.4.0',
     date: '2026-12-12',
     changes: [

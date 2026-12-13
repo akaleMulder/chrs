@@ -3,6 +3,7 @@ import { Palette, Wallet, Sparkles, TrendingUp, GraduationCap, Lightbulb, Vault,
 import { MONEY_TIPS, AVATAR_OPTIONS, THEME_OPTIONS } from '../data/learningContent';
 import { fmt } from '../utils/qr';
 import LearningHub from './LearningHub';
+import Select from './Select';
 
 const STATUS_BADGE = {
   open: 'bg-sky-100 text-sky-800',
@@ -511,12 +512,12 @@ export default function KidDashboard({
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">How Often</label>
-                <select value={sugFreq} onChange={(e) => setSugFreq(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                <Select value={sugFreq} onChange={(e) => setSugFreq(e.target.value)}>
                   <option value="One-Time">One-Time</option>
                   <option value="Daily">Daily</option>
                   <option value="Weekly">Weekly</option>
                   <option value="Weekend">Weekend</option>
-                </select>
+                </Select>
               </div>
             </div>
             <input value={sugNote} onChange={(e) => setSugNote(e.target.value)} type="text" placeholder="Optional note (e.g. Hallway is super messy!)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-4" />

@@ -410,6 +410,18 @@ export default function App() {
             onSelectMember={selectMember}
             onApproveChore={handleApproveChore}
             onRejectChore={(choreId) => { setModalCtx(state.chores.find((c) => c.id === choreId)); setInputVal(''); setModal('reject'); }}
+            onUpdateChore={(choreId, patch) => {
+              setState((prev) => ({
+                ...prev,
+                chores: prev.chores.map((c) => {
+                  if (c.id !== choreId) return c;
+                  const r = patch.reward ?? c.reward;
+                  const tier = r >= 1.25 ? 'Tier 3 · Weekend Bounty' : r > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit';
+                  return { ...c, ...patch, tier };
+                }),
+              }));
+              toast('Chore updated!', 'emerald');
+            }}
             onDeleteChore={(choreId) => {
               setState((prev) => ({ ...prev, chores: prev.chores.filter((c) => c.id !== choreId) }));
               toast('Chore removed.', 'amber');

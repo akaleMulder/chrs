@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Select from './Select';
 
 export default function SetupWizardModal({ initialFamilyName, initialTarget = 20, onClose, onComplete }) {
   const [familyName, setFamilyName] = useState(initialFamilyName === 'The Mulder Family' ? '' : initialFamilyName);
@@ -124,14 +125,15 @@ export default function SetupWizardModal({ initialFamilyName, initialTarget = 20
                     onChange={(e) => updateKidRow(idx, 'age', e.target.value)}
                     className="col-span-2 border border-slate-300 rounded-xl px-2 py-2 text-sm text-center"
                   />
-                  <select
+                  <Select
+                    wrapperClassName="col-span-4"
+                    className="text-xs font-semibold"
                     value={k.ageGroup}
                     onChange={(e) => updateKidRow(idx, 'ageGroup', e.target.value)}
-                    className="col-span-4 border border-slate-300 rounded-xl px-2 py-2 text-xs font-semibold"
                   >
                     <option value="kid">Kid Mode</option>
                     <option value="teen">Teen Mode</option>
-                  </select>
+                  </Select>
                   <button
                     type="button"
                     onClick={() => removeKidRow(idx)}

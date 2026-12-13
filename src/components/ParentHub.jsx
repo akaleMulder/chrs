@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CHORE_CATALOG } from '../data/choreCatalog';
 import { fmt } from '../utils/qr';
+import Select from './Select';
 
 const STATUS_STYLE = {
   open: 'bg-sky-100 text-sky-800',
@@ -21,6 +22,7 @@ export default function ParentHub({
   onSelectMember,
   onApproveChore,
   onRejectChore,
+  onUpdateChore,
   onDeleteChore,
   onReopenChore,
   onBulkResetChores,
@@ -83,6 +85,13 @@ export default function ParentHub({
   const [goalEmoji, setGoalEmoji] = useState('🎯');
   const [sugComments, setSugComments] = useState({});
   const [sugRewards, setSugRewards] = useState({});
+  const [editingChore, setEditingChore] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editKidId, setEditKidId] = useState('');
+  const [editReward, setEditReward] = useState('0.75');
+  const [editFreq, setEditFreq] = useState('Weekly');
+  const [editPhoto, setEditPhoto] = useState(false);
+  const [editApproval, setEditApproval] = useState(true);
 
   const selectedKid = state.members.find((m) => m.id === kidId) || state.members[0];
   const pending = state.chores.filter((c) => c.status === 'pending_approval');
@@ -374,9 +383,9 @@ export default function ParentHub({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input value={title} onChange={(e) => setTitle(e.target.value)} type="text" placeholder="Chore title..." className="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              <select value={kidId} onChange={(e) => setKidId(e.target.value)} className="border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <Select value={kidId} onChange={(e) => setKidId(e.target.value)}>
                 {state.members.map((m) => <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>)}
-              </select>
+              </Select>
               <input value={reward} onChange={(e) => setReward(e.target.value)} type="number" step="0.05" className="border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
@@ -477,6 +486,20 @@ export default function ParentHub({
                             Re-open
                           </button>
                         )}
+                        <button
+                          onClick={() => {
+                            setEditingChore(c);
+                            setEditTitle(c.title);
+                            setEditKidId(c.assignedTo);
+                            setEditReward(String(c.reward));
+                            setEditFreq(c.frequency || 'Weekly');
+                            setEditPhoto(Boolean(c.photoRequired));
+                            setEditApproval(c.requireApproval !== false);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                        >
+                          Edit
+                        </button>
                         <button onClick={() => onDeleteChore(c.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">
                           Remove
                         </button>
@@ -496,9 +519,9 @@ export default function ParentHub({
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <span className="font-semibold text-slate-600">Assigning to:</span>
-                <select value={kidId} onChange={(e) => setKidId(e.target.value)} className="border border-slate-300 rounded-xl px-2.5 py-1.5 font-semibold text-slate-800">
+                <Select value={kidId} onChange={(e) => setKidId(e.target.value)} className="py-1.5 text-xs font-semibold">
                   {state.members.map((m) => <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-96 overflow-y-auto pr-1">
@@ -702,10 +725,10 @@ export default function ParentHub({
 
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-slate-600">Dashboard Mode</span>
-                    <select value={m.ageGroup} onChange={(e) => onUpdateKid(m.id, { ageGroup: e.target.value })} className="border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold">
+                    <Select value={m.ageGroup} onChange={(e) => onUpdateKid(m.id, { ageGroup: e.target.value })} wrapperClassName="w-48" className="py-1.5 text-xs font-semibold">
                       <option value="kid">Kid Mode (Playful)</option>
                       <option value="teen">Teen Mode (Dark Fintech)</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="pt-3 border-t border-slate-100">
@@ -738,10 +761,10 @@ export default function ParentHub({
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <input value={newKidName} onChange={(e) => setNewKidName(e.target.value)} type="text" placeholder="Child's name" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               <input value={newKidAge} onChange={(e) => setNewKidAge(e.target.value)} type="number" min="4" max="18" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              <select value={newKidMode} onChange={(e) => setNewKidMode(e.target.value)} className="border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <Select value={newKidMode} onChange={(e) => setNewKidMode(e.target.value)}>
                 <option value="kid">Kid Mode</option>
                 <option value="teen">Teen Mode</option>
-              </select>
+              </Select>
               <button onClick={() => { if (!newKidName.trim()) return; onAddKid({ name: newKidName.trim(), age: parseInt(newKidAge, 10) || 10, ageGroup: newKidMode }); setNewKidName(''); }} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-2 text-sm">
                 Add Child
               </button>
@@ -821,6 +844,76 @@ export default function ParentHub({
             >
               Save Goal
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Chore Modal */}
+      {editingChore && (
+        <div onClick={() => setEditingChore(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-slate-900">Edit Chore</h3>
+              <button onClick={() => setEditingChore(null)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Chore Title</label>
+                <input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} type="text" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Assigned Child</label>
+                  <Select value={editKidId} onChange={(e) => setEditKidId(e.target.value)}>
+                    {state.members.map((m) => <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>)}
+                  </Select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Frequency</label>
+                  <Select value={editFreq} onChange={(e) => setEditFreq(e.target.value)}>
+                    <option value="Daily">Daily</option>
+                    <option value="Weekly">Weekly</option>
+                    <option value="Weekend">Weekend</option>
+                    <option value="One-Time">One-Time</option>
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Reward ($)</label>
+                <input value={editReward} onChange={(e) => setEditReward(e.target.value)} type="number" step="0.05" min="0" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
+              </div>
+              <div className="flex flex-wrap gap-4 pt-1">
+                <label className="flex items-center gap-2 text-xs text-slate-600">
+                  <input type="checkbox" checked={editPhoto} onChange={(e) => setEditPhoto(e.target.checked)} className="rounded" /> Require Photo Proof
+                </label>
+                <label className="flex items-center gap-2 text-xs text-slate-600">
+                  <input type="checkbox" checked={editApproval} onChange={(e) => setEditApproval(e.target.checked)} className="rounded" /> Require Parent Approval
+                </label>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => setEditingChore(null)} className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    if (!editTitle.trim()) return;
+                    const r = Math.max(0, parseFloat(editReward) || 0);
+                    onUpdateChore(editingChore.id, {
+                      title: editTitle.trim(),
+                      assignedTo: editKidId,
+                      reward: r,
+                      frequency: editFreq,
+                      photoRequired: editPhoto,
+                      requireApproval: editApproval,
+                    });
+                    setEditingChore(null);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

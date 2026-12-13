@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { isSupabaseConfigured } from '../services/storage';
 import { copyText } from '../utils/qr';
 import schemaSql from '../../supabase/schema.sql?raw';
+import Select from './Select';
 
 export default function SuperAdmin({ state, onPublishTip, onResetDemo, onToast }) {
   const [title, setTitle] = useState('');
@@ -32,11 +33,11 @@ export default function SuperAdmin({ state, onPublishTip, onResetDemo, onToast }
         <h2 className="font-bold text-slate-900 mb-3">Global Money Tips CMS</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
           <input value={title} onChange={(e) => setTitle(e.target.value)} type="text" placeholder="Tip headline" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-          <select value={target} onChange={(e) => setTarget(e.target.value)} className="border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <Select value={target} onChange={(e) => setTarget(e.target.value)}>
             <option value="all">All Ages</option>
             <option value="kid">Kid Mode</option>
             <option value="teen">Teen Mode</option>
-          </select>
+          </Select>
           <button onClick={() => { if (!title.trim() || !body.trim()) return; onPublishTip({ title: title.trim(), body: body.trim(), target }); setTitle(''); setBody(''); }} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-2 text-sm">
             Publish Tip
           </button>

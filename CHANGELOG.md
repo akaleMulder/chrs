@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.4.1] - 2026-12-12
+### Added & Fixed
+- **Edit Chores (`ParentHub.jsx`, `App.jsx`):** Added an **Edit** button on every assigned chore in Parent Hub to update its title, assigned child, reward, frequency, photo proof, and parent approval settings.
+- **Unified Dropdowns (`Select.jsx`):** Replaced all native `<select>` elements across the app with a custom `Select` component using an aligned `ChevronDown` caret and consistent focus/padding styling.
+
 ## [2.4.0] - 2026-12-12
 ### Added
 - **Kid Chore Suggestions (`KidDashboard.jsx`, `ParentHub.jsx`):** Kids can tap **+ Suggest a Chore** on their Earn tab to pitch a new chore with a suggested payout, frequency, and note.
