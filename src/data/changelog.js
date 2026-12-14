@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.7.2',
+    date: '2026-12-13',
+    changes: [
+      'Added explicit field labels (Plan Name, Return Rate %, Lock-in Days, Min Deposit $) to the Investment Plans (CDs) form.',
+      'Upgraded the 12-Week Compound Simulator with editable Starting Vault and Weekly Deposit inputs plus a clear Put In vs. Free Interest breakdown.',
+      'Clarified Weekly Vault Interest (liquid HYSA) vs. CDs (fixed-term lock), added live Vault payout preview, and added Complete & Pay + kid/maturity details to Active Kid Investments.',
+    ],
+  },
+  {
     version: '2.7.1',
     date: '2026-12-13',
     changes: [

@@ -146,6 +146,7 @@ export default function ParentHub({
   onSetInterestRate,
   onCreatePlan,
   onDeletePlan,
+  onMatureInvestment,
   onBreakInvestment,
   onToggleVacationMode,
   onUpdateFamilySettings,
@@ -195,6 +196,8 @@ export default function ParentHub({
   const [planRate, setPlanRate] = useState('10');
   const [planDays, setPlanDays] = useState('14');
   const [planMin, setPlanMin] = useState('5');
+  const [simStart, setSimStart] = useState('20');
+  const [simWeekly, setSimWeekly] = useState('5');
 
   const [newKidName, setNewKidName] = useState('');
   const [newKidAge, setNewKidAge] = useState('10');
@@ -341,7 +344,27 @@ export default function ParentHub({
     { id: 'kids', label: 'Family & Settings' },
   ];
 
-  const sim12Wk = (20 * Math.pow(1 + state.weeklyInterestRate / 100, 12)).toFixed(2);
+  const simCalc = useMemo(() => {
+    const start = Math.max(0, parseFloat(simStart) || 0);
+    const weeklyAdd = Math.max(0, parseFloat(simWeekly) || 0);
+    const r = Math.max(0, Number(state.weeklyInterestRate) || 0) / 100;
+    let bal = start;
+    for (let w = 0; w < 12; w += 1) {
+      bal = (bal + weeklyAdd) * (1 + r);
+    }
+    const contributed = start + weeklyAdd * 12;
+    const interest = Math.max(0, bal - contributed);
+    return { total: bal, contributed, interest };
+  }, [simStart, simWeekly, state.weeklyInterestRate]);
+
+  const totalVaultAndGoals = useMemo(
+    () =>
+      state.members.reduce(
+        (sum, m) => sum + (Number(m.savings) || 0) + (m.goals || []).reduce((gs, g) => gs + (Number(g.saved) || 0), 0),
+        0
+      ),
+    [state.members]
+  );
 
   const toggleKidSelection = (id) => {
     setSelectedKidIds((prev) =>
@@ -1120,28 +1143,101 @@ export default function ParentHub({
       {tab === 'bank' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-              <h3 className="font-bold text-slate-900 mb-2">Weekly Vault Interest Engine</h3>
-              <p className="text-xs text-slate-500 mb-4">Reward kids for keeping money in The Vault and Savings Goals.</p>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Weekly Interest Rate (%)</label>
-              <input type="number" step="0.5" min="0" max="10" value={state.weeklyInterestRate} onChange={(e) => onSetInterestRate(parseFloat(e.target.value) || 0)} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num mb-4" />
-              <button onClick={onPayInterest} className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">Pay Weekly Interest Now</button>
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <h3 className="font-bold text-slate-900">Weekly Vault Interest (Liquid Savings)</h3>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">HYSA</span>
+                </div>
+                <p className="text-xs text-slate-500 mb-4">
+                  Pays interest on money kids keep in <strong>The Vault &amp; Savings Goals</strong> (money stays unlocked and withdrawable anytime).
+                </p>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Weekly Interest Rate (%)</label>
+                <input type="number" step="0.5" min="0" max="10" value={state.weeklyInterestRate} onChange={(e) => onSetInterestRate(parseFloat(e.target.value) || 0)} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num mb-3" />
+                <div className="bg-slate-50 rounded-xl px-3 py-2 text-xs text-slate-600 flex items-center justify-between mb-4">
+                  <span>Current Vault + Goals: <strong className="font-mono-num text-slate-900">{fmt(totalVaultAndGoals)}</strong></span>
+                  <span className="font-mono-num font-bold text-emerald-700">
+                    Payout: +{fmt(totalVaultAndGoals * ((Number(state.weeklyInterestRate) || 0) / 100))}
+                  </span>
+                </div>
+              </div>
+              <button onClick={onPayInterest} className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+                Pay Weekly Interest Now
+              </button>
             </div>
-            <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-6">
-              <h3 className="font-bold text-indigo-950 mb-2">12-Week Compound Simulator</h3>
-              <p className="text-xs text-indigo-800 mb-4">If a child saves <strong>$20.00</strong> at <strong>{state.weeklyInterestRate}%/week</strong>:</p>
-              <div className="text-3xl font-extrabold font-mono-num text-indigo-700 mb-1">${sim12Wk}</div>
-              <p className="text-xs text-indigo-700">Projected balance after 12 weeks (+${(sim12Wk - 20).toFixed(2)} free interest earned)</p>
+
+            <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-6 flex flex-col justify-between">
+              <div>
+                <h3 className="font-bold text-indigo-950 mb-1">12-Week Compound Simulator</h3>
+                <p className="text-xs text-indigo-800 mb-3">
+                  Interactive teaching preview at <strong>{state.weeklyInterestRate}%/week</strong>:
+                </p>
+                <div className="grid grid-cols-2 gap-2.5 mb-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-indigo-900 mb-1">Starting Vault ($)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={simStart}
+                      onChange={(e) => setSimStart(e.target.value)}
+                      className="w-full bg-white border border-indigo-200 rounded-xl px-3 py-1.5 text-sm font-mono-num font-bold text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-indigo-900 mb-1">Weekly Deposit ($/wk)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={simWeekly}
+                      onChange={(e) => setSimWeekly(e.target.value)}
+                      className="w-full bg-white border border-indigo-200 rounded-xl px-3 py-1.5 text-sm font-mono-num font-bold text-slate-900"
+                    />
+                  </div>
+                </div>
+                <div className="bg-white/80 border border-indigo-100 rounded-xl p-3 flex items-center justify-between">
+                  <div>
+                    <div className="text-[11px] font-semibold text-indigo-700 uppercase">Projected 12-Week Total</div>
+                    <div className="text-2xl font-extrabold font-mono-num text-indigo-700">{fmt(simCalc.total)}</div>
+                  </div>
+                  <div className="text-right text-xs space-y-0.5">
+                    <div className="text-slate-600">Put in: <strong className="font-mono-num">{fmt(simCalc.contributed)}</strong></div>
+                    <div className="text-emerald-700">Free interest: <strong className="font-mono-num">+{fmt(simCalc.interest)}</strong></div>
+                  </div>
+                </div>
+              </div>
+              <p className="text-[11px] text-indigo-700 mt-3">
+                Note: Kids choose how much to move into The Vault (chore pay isn&apos;t auto-invested). Set Weekly Deposit to $0 to test a one-time deposit.
+              </p>
             </div>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-            <h3 className="font-bold text-slate-900 mb-3">Investment Plans (CDs)</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-4">
-              <input value={planTitle} onChange={(e) => setPlanTitle(e.target.value)} type="text" placeholder="Plan name (e.g. 14-Day CD)" className="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              <input value={planRate} onChange={(e) => setPlanRate(e.target.value)} type="number" placeholder="% Return" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              <input value={planDays} onChange={(e) => setPlanDays(e.target.value)} type="number" placeholder="Days" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              <input value={planMin} onChange={(e) => setPlanMin(e.target.value)} type="number" step="0.5" placeholder="Min $" className="border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <h3 className="font-bold text-slate-900">Investment Plans (CDs — Fixed-Term Lock)</h3>
+              <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">Locked for Term</span>
+            </div>
+            <p className="text-xs text-slate-500 mb-4">
+              Unlike The Vault, CDs lock a kid&apos;s chosen deposit for a set number of days to earn a higher one-time bonus at maturity.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 mb-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Plan Name</label>
+                <input value={planTitle} onChange={(e) => setPlanTitle(e.target.value)} type="text" placeholder="e.g. 14-Day Growth CD" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Return Rate (%)</label>
+                <input value={planRate} onChange={(e) => setPlanRate(e.target.value)} type="number" min="1" step="0.5" placeholder="10" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Lock-in (Days)</label>
+                <input value={planDays} onChange={(e) => setPlanDays(e.target.value)} type="number" min="1" step="1" placeholder="14" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Min Deposit ($)</label>
+                <input value={planMin} onChange={(e) => setPlanMin(e.target.value)} type="number" min="0.5" step="0.5" placeholder="5" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
+              </div>
             </div>
             <button onClick={() => { if (!planTitle.trim()) return; onCreatePlan({ title: planTitle.trim(), rate: parseFloat(planRate) || 5, durationDays: parseInt(planDays, 10) || 7, minAmount: parseFloat(planMin) || 1 }); setPlanTitle(''); }} className="mb-4 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl py-2 text-xs">
               Create Plan
@@ -1156,13 +1252,26 @@ export default function ParentHub({
             </div>
             {activeInvs.length > 0 && (
               <div>
-                <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Active Kid Investments</h4>
-                {activeInvs.map((inv) => (
-                  <div key={inv.id} className="flex justify-between items-center p-3 border border-slate-200 rounded-xl text-xs mb-2">
-                    <span><strong>{inv.planTitle}</strong> · Principal {fmt(inv.principal)} (+{fmt(inv.interestAmount)})</span>
-                    <button onClick={() => onBreakInvestment(inv.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold">Break Early</button>
-                  </div>
-                ))}
+                <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Active Kid Investments ({activeInvs.length})</h4>
+                {activeInvs.map((inv) => {
+                  const kid = state.members.find((m) => m.id === inv.kidId);
+                  return (
+                    <div key={inv.id} className="flex flex-wrap justify-between items-center gap-2 p-3 border border-slate-200 rounded-xl text-xs mb-2">
+                      <div>
+                        <span className="font-bold text-indigo-700 mr-1.5">{kid ? `${kid.avatar} ${kid.name}` : 'Kid'}</span>
+                        <strong>{inv.planTitle}</strong> · Principal {fmt(inv.principal)} (+{fmt(inv.interestAmount)} profit) · Matures {inv.maturityDate}
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button onClick={() => onMatureInvestment(inv.id)} className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                          Complete &amp; Pay
+                        </button>
+                        <button onClick={() => onBreakInvestment(inv.id)} className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">
+                          Break Early
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

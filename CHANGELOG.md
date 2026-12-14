@@ -1,3 +1,8 @@
+## v2.7.2 (2026-12-13)
+- Added field labels (**Plan Name**, **Return Rate (%)**, **Lock-in (Days)**, **Min Deposit ($)**) to the Investment Plans (CDs) form.
+- Upgraded the **12-Week Compound Simulator** with editable **Starting Vault ($)** and **Weekly Deposit ($/wk)** inputs plus a clear Put In vs. Free Interest breakdown.
+- Clarified **Weekly Vault Interest (HYSA)** vs. **CDs (Locked Term)**, added a live Vault payout preview, and added **Complete & Pay** plus kid name & maturity date to Active Kid Investments.
+
 ## v2.7.1 (2026-12-13)
 - Added **Assign Suggested Chore** modal: clicking a catalog chore now asks for the monetary value (`$`), frequency, weekly cap, and kid(s) / alternating mode before assigning.
 - Fixed duplicate and conflicting single-kid + alternating chore assignments across Custom Chore, Catalog, and Starter Pack actions.

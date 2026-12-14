@@ -704,6 +704,10 @@ export default function App() {
                 }
                 return { ...m, savings: +(m.savings + vaultEarn).toFixed(2), goals };
               });
+              if (totalPaid <= 0) {
+                toast('No funds in Vault or Savings Goals to pay interest on yet.', 'amber');
+                return;
+              }
               setState((prev) => ({ ...prev, members, transactions: [...newTx, ...prev.transactions] }));
               fire();
               toast(`Paid ${fmt(totalPaid)} in weekly interest!`, 'emerald');
@@ -714,6 +718,19 @@ export default function App() {
             }}
             onDeletePlan={(id) => {
               setState((prev) => ({ ...prev, investmentOptions: prev.investmentOptions.filter((p) => p.id !== id) }));
+            }}
+            onMatureInvestment={(invId) => {
+              const inv = state.investments.find((i) => i.id === invId);
+              if (!inv) return;
+              const payout = +(inv.principal + inv.interestAmount).toFixed(2);
+              setState((prev) => ({
+                ...prev,
+                investments: prev.investments.map((i) => (i.id === invId ? { ...i, status: 'matured' } : i)),
+                members: prev.members.map((m) => (m.id === inv.kidId ? { ...m, balance: +(m.balance + payout).toFixed(2) } : m)),
+                transactions: [{ id: `t-${Date.now()}`, memberId: inv.kidId, type: 'investment', amount: payout, note: `Matured CD: ${inv.planTitle} (+${fmt(inv.interestAmount)} profit)`, date: 'Just now' }, ...prev.transactions],
+              }));
+              fire();
+              toast(`CD matured! Paid ${fmt(payout)} (incl. ${fmt(inv.interestAmount)} profit).`, 'emerald');
             }}
             onBreakInvestment={(invId) => {
               const inv = state.investments.find((i) => i.id === invId);
