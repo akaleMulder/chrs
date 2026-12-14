@@ -32,9 +32,9 @@ const advanceRotation = (c, { resetWeekly = false } = {}) => {
 
 export default function App() {
   const [state, setState] = useState(loadState);
-  const [activeView, setActiveView] = useState('switcher');
+  const [activeView, setActiveView] = useState('parent');
   const [activeMemberId, setActiveMemberId] = useState(null);
-  const [parentUnlocked, setParentUnlocked] = useState(false);
+  const [parentUnlocked, setParentUnlocked] = useState(true);
   const [undoData, setUndoData] = useState(null);
 
   const [modal, setModal] = useState(null);
@@ -59,7 +59,9 @@ export default function App() {
     syncHash();
     window.addEventListener('hashchange', syncHash);
     return () => window.removeEventListener('hashchange', syncHash);
-  }, [state.members]);
+    // Only sync on mount / browser hashchange, never when editing state.members
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const toast = (msg, tone = 'indigo') => {
     const id = Date.now() + Math.random();
@@ -80,6 +82,9 @@ export default function App() {
       setInputVal('');
       setModal('pin');
       return;
+    }
+    if (target !== 'member' && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
     setActiveView(target);
   };

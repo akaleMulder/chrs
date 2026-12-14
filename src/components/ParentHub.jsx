@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CHORE_CATALOG } from '../data/choreCatalog';
 import { fmt } from '../utils/qr';
 import Select from './Select';
@@ -205,6 +205,15 @@ export default function ParentHub({
 
   const [familyNameInput, setFamilyNameInput] = useState(state.familyName);
   const [pinInput, setPinInput] = useState(state.parentPin);
+  const [confirmDeleteKidId, setConfirmDeleteKidId] = useState(null);
+  const [confirmNewMonth, setConfirmNewMonth] = useState(false);
+  const [targetDrafts, setTargetDrafts] = useState({});
+  const [ageDrafts, setAgeDrafts] = useState({});
+
+  useEffect(() => {
+    setFamilyNameInput(state.familyName);
+    setPinInput(state.parentPin);
+  }, [state.familyName, state.parentPin]);
 
   const [adjustKid, setAdjustKid] = useState(null);
   const [adjustAmt, setAdjustAmt] = useState('2.00');
@@ -1354,12 +1363,29 @@ export default function ParentHub({
                         +/- Balance
                       </button>
                       {state.members.length > 1 && (
-                        <button
-                          onClick={() => onDeleteKid(m.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
-                        >
-                          Remove
-                        </button>
+                        confirmDeleteKidId === m.id ? (
+                          <div className="flex gap-1">
+                            <button
+                              onClick={() => { onDeleteKid(m.id); setConfirmDeleteKidId(null); }}
+                              className="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              onClick={() => setConfirmDeleteKidId(null)}
+                              className="px-2 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setConfirmDeleteKidId(m.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
+                          >
+                            Remove
+                          </button>
+                        )
                       )}
                     </div>
                   </div>
@@ -1371,7 +1397,31 @@ export default function ParentHub({
                     </div>
                     <div>
                       <label className="block text-slate-500 mb-1">Age</label>
-                      <input value={m.age} onChange={(e) => onUpdateKid(m.id, { age: parseInt(e.target.value, 10) || m.age })} type="number" min="4" max="18" className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
+                      <input
+                        value={ageDrafts[m.id] ?? String(m.age)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setAgeDrafts((prev) => ({ ...prev, [m.id]: v }));
+                          const parsed = parseInt(v, 10);
+                          if (!isNaN(parsed) && parsed >= 4 && parsed <= 18) {
+                            onUpdateKid(m.id, { age: parsed });
+                          }
+                        }}
+                        onBlur={() => {
+                          const parsed = parseInt(ageDrafts[m.id], 10);
+                          const finalAge = isNaN(parsed) ? m.age : Math.min(18, Math.max(4, parsed));
+                          onUpdateKid(m.id, { age: finalAge });
+                          setAgeDrafts((prev) => {
+                            const next = { ...prev };
+                            delete next[m.id];
+                            return next;
+                          });
+                        }}
+                        type="number"
+                        min="4"
+                        max="18"
+                        className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5"
+                      />
                     </div>
                     <div>
                       <label className="block text-slate-500 mb-1">Kid Code (4 digits)</label>
@@ -1379,7 +1429,31 @@ export default function ParentHub({
                     </div>
                     <div>
                       <label className="block text-slate-500 mb-1">Monthly Target ($)</label>
-                      <input value={m.monthlyTarget} onChange={(e) => onUpdateKid(m.id, { monthlyTarget: Math.max(1, parseFloat(e.target.value) || 20) })} type="number" step="1" className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono-num" />
+                      <input
+                        value={targetDrafts[m.id] ?? String(m.monthlyTarget)}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setTargetDrafts((prev) => ({ ...prev, [m.id]: v }));
+                          const parsed = parseFloat(v);
+                          if (!isNaN(parsed) && parsed >= 1) {
+                            onUpdateKid(m.id, { monthlyTarget: parsed });
+                          }
+                        }}
+                        onBlur={() => {
+                          const parsed = parseFloat(targetDrafts[m.id]);
+                          const finalTarget = isNaN(parsed) ? m.monthlyTarget : Math.max(1, parsed);
+                          onUpdateKid(m.id, { monthlyTarget: finalTarget });
+                          setTargetDrafts((prev) => {
+                            const next = { ...prev };
+                            delete next[m.id];
+                            return next;
+                          });
+                        }}
+                        type="number"
+                        min="1"
+                        step="1"
+                        className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono-num"
+                      />
                     </div>
                   </div>
 
@@ -1436,9 +1510,26 @@ export default function ParentHub({
               <p className="text-xs text-slate-500">Data is saved in this browser. Export a JSON backup to move between devices, or start a fresh month.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button onClick={onStartNewMonth} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">
-                🗓️ Start New Month
-              </button>
+              {confirmNewMonth ? (
+                <div className="flex gap-1.5">
+                  <button
+                    onClick={() => { onStartNewMonth(); setConfirmNewMonth(false); }}
+                    className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold"
+                  >
+                    Confirm New Month?
+                  </button>
+                  <button
+                    onClick={() => setConfirmNewMonth(false)}
+                    className="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button onClick={() => setConfirmNewMonth(true)} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">
+                  🗓️ Start New Month
+                </button>
+              )}
               <button onClick={handleExport} className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
                 Export JSON
               </button>

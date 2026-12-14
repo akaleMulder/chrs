@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.7.3',
+    date: '2026-12-13',
+    changes: [
+      'Fixed bug where editing Monthly Target (or any child setting) redirected back to a previously viewed kid profile due to lingering URL hash.',
+      'Set Parent Hub as the default starting page on launch (while keeping #profile= share links working for kids).',
+      'Improved Family & Settings UX: smooth numeric typing for Monthly Target and Age, synced Family Name/PIN inputs, and 2-step confirmation for Remove Child and Start New Month.',
+    ],
+  },
+  {
     version: '2.7.2',
     date: '2026-12-13',
     changes: [

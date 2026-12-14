@@ -1,3 +1,8 @@
+## v2.7.3 (2026-12-13)
+- Fixed bug where editing **Monthly Target** (or any child field) redirected back to a previously viewed kid profile because of a lingering `#profile=` URL hash.
+- Set **Parent Command Hub** as the default starting page on launch (while keeping `#profile=` share links working for kids).
+- Improved **Family & Settings** UX: smooth numeric editing for Monthly Target & Age, synced Family Name/PIN inputs, and 2-step confirmation for **Remove** child and **Start New Month**.
+
 ## v2.7.2 (2026-12-13)
 - Added field labels (**Plan Name**, **Return Rate (%)**, **Lock-in (Days)**, **Min Deposit ($)**) to the Investment Plans (CDs) form.
 - Upgraded the **12-Week Compound Simulator** with editable **Starting Vault ($)** and **Weekly Deposit ($/wk)** inputs plus a clear Put In vs. Free Interest breakdown.
