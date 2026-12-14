@@ -48,7 +48,8 @@ function calcChoreTotals(chores, scopedKidId = null) {
   for (const c of chores) {
     const share = getKidShare(c, scopedKidId);
     if (share === 0) continue;
-    const r = (Number(c.reward) || 0) * share;
+    const cap = c.frequency === 'Weekly' && c.weeklyLimit > 1 ? c.weeklyLimit : 1;
+    const r = (Number(c.reward) || 0) * share * cap;
     if (c.frequency === 'Daily') {
       daily += r;
       dailyCount += 1;
@@ -79,7 +80,7 @@ function computeBudgetPlan(chores, targetBudget, { strategy, keepHabitZero, incl
   if (strategy === 'equal') {
     const monthlyPerChore = budget / eligible.length;
     for (const c of eligible) {
-      const mult = FREQ_MONTHLY_MULT[c.frequency] || 4.33;
+      const mult = (FREQ_MONTHLY_MULT[c.frequency] || 4.33) * (c.frequency === 'Weekly' && c.weeklyLimit > 1 ? c.weeklyLimit : 1);
       const share = getKidShare(c, scopedKidId) || 1;
       const raw = monthlyPerChore / (mult * share);
       updates[c.id] = Math.max(0.05, Math.round(raw * 20) / 20);
@@ -87,7 +88,7 @@ function computeBudgetPlan(chores, targetBudget, { strategy, keepHabitZero, incl
   } else {
     let totalWeight = 0;
     const weights = eligible.map((c) => {
-      const mult = FREQ_MONTHLY_MULT[c.frequency] || 4.33;
+      const mult = (FREQ_MONTHLY_MULT[c.frequency] || 4.33) * (c.frequency === 'Weekly' && c.weeklyLimit > 1 ? c.weeklyLimit : 1);
       const ew = FREQ_EFFORT_WEIGHT[c.frequency] || 3;
       const share = getKidShare(c, scopedKidId) || 1;
       const w = ew * mult * share;
@@ -107,7 +108,7 @@ function computeBudgetPlan(chores, targetBudget, { strategy, keepHabitZero, incl
     const share = getKidShare(c, scopedKidId);
     if (share === 0) continue;
     const r = c.id in updates ? updates[c.id] : (Number(c.reward) || 0);
-    const mult = FREQ_MONTHLY_MULT[c.frequency] || 4.33;
+    const mult = (FREQ_MONTHLY_MULT[c.frequency] || 4.33) * (c.frequency === 'Weekly' && c.weeklyLimit > 1 ? c.weeklyLimit : 1);
     projectedMonthly += r * mult * share;
     if (c.id in updates && freqBuckets[c.frequency]) {
       freqBuckets[c.frequency].push(r);
@@ -179,6 +180,7 @@ export default function ParentHub({
   const [catalogKidId, setCatalogKidId] = useState(state.members[0]?.id || '');
   const [reward, setReward] = useState('0.75');
   const [frequency, setFrequency] = useState('Weekly');
+  const [weeklyLimit, setWeeklyLimit] = useState('1');
   const [photoRequired, setPhotoRequired] = useState(false);
   const [requireApproval, setRequireApproval] = useState(true);
 
@@ -219,6 +221,7 @@ export default function ParentHub({
   const [editKidId, setEditKidId] = useState('');
   const [editReward, setEditReward] = useState('0.75');
   const [editFreq, setEditFreq] = useState('Weekly');
+  const [editWeeklyLimit, setEditWeeklyLimit] = useState('1');
   const [editPhoto, setEditPhoto] = useState(false);
   const [editApproval, setEditApproval] = useState(true);
   const [editIsAlternating, setEditIsAlternating] = useState(false);
@@ -260,12 +263,14 @@ export default function ParentHub({
     for (const c of state.chores) {
       const isRot = Array.isArray(c.rotation) && c.rotation.length > 1;
       const rotKey = isRot ? `rot:${c.rotation.join(',')}` : 'std';
-      const key = `${c.title.trim().toLowerCase()}|${c.frequency || 'Weekly'}|${Number(c.reward).toFixed(2)}|${rotKey}`;
+      const cap = c.frequency === 'Weekly' && c.weeklyLimit > 1 ? c.weeklyLimit : 1;
+      const key = `${c.title.trim().toLowerCase()}|${c.frequency || 'Weekly'}|${cap}|${Number(c.reward).toFixed(2)}|${rotKey}`;
       if (!map.has(key)) {
         map.set(key, {
           key,
           title: c.title,
           frequency: c.frequency || 'Weekly',
+          weeklyLimit: cap,
           reward: Number(c.reward) || 0,
           tier: c.tier,
           photoRequired: c.photoRequired,
@@ -797,7 +802,11 @@ export default function ParentHub({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-bold text-slate-900">{g.title}</span>
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">
-                            {g.frequency === 'Weekend' ? 'Weekend (1×)' : g.frequency}
+                            {g.frequency === 'Weekend'
+                              ? 'Weekend (1×)'
+                              : g.frequency === 'Weekly' && g.weeklyLimit > 1
+                                ? `Weekly (Max ${g.weeklyLimit}×/wk)`
+                                : g.frequency}
                           </span>
                           <span className="font-mono-num font-bold text-emerald-700">{g.reward > 0 ? fmt(g.reward) : 'Habit'}</span>
                           <span className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${
@@ -827,6 +836,11 @@ export default function ParentHub({
                               <span>{kid ? kid.avatar : '👤'}</span>
                               <span className="font-semibold text-slate-800">{kid ? kid.name : ''}</span>
                               {c.streak > 0 && <span className="text-orange-600 font-bold text-[10px]">🔥{c.streak}</span>}
+                              {c.frequency === 'Weekly' && c.weeklyLimit > 1 && (
+                                <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono-num font-bold text-[10px]">
+                                  {c.weeklyDone || 0}/{c.weeklyLimit}
+                                </span>
+                              )}
                               <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${STATUS_STYLE[c.status] || 'bg-slate-100'}`}>
                                 {STATUS_TEXT[c.status] || c.status}
                               </span>
@@ -835,8 +849,8 @@ export default function ParentHub({
                                   ✓
                                 </button>
                               )}
-                              {c.status === 'approved' && (
-                                <button onClick={() => onReopenChore(c.id)} className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]" title={isRot ? 'Re-open & pass turn' : 'Re-open chore'}>
+                              {(c.status === 'approved' || (c.weeklyDone || 0) > 0) && (
+                                <button onClick={() => onReopenChore(c.id)} className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold text-[10px]" title={isRot ? 'Reset & pass turn' : 'Reset chore'}>
                                   ↻
                                 </button>
                               )}
@@ -855,6 +869,7 @@ export default function ParentHub({
                                   setEditRotationIds(hasRot ? c.rotation : [c.assignedTo]);
                                   setEditReward(String(c.reward));
                                   setEditFreq(c.frequency || 'Weekly');
+                                  setEditWeeklyLimit(String(c.weeklyLimit > 1 ? c.weeklyLimit : 1));
                                   setEditPhoto(Boolean(c.photoRequired));
                                   setEditApproval(c.requireApproval !== false);
                                 }}
@@ -872,7 +887,7 @@ export default function ParentHub({
                         {unassignedKids.map((uk) => (
                           <button
                             key={uk.id}
-                            onClick={() => onAddChore({ title: g.title, assignedTo: uk.id, reward: g.reward, photoRequired: g.photoRequired, requireApproval: g.requireApproval ?? true, tier: g.tier, frequency: g.frequency })}
+                            onClick={() => onAddChore({ title: g.title, assignedTo: uk.id, reward: g.reward, photoRequired: g.photoRequired, requireApproval: g.requireApproval ?? true, tier: g.tier, frequency: g.frequency, weeklyLimit: g.weeklyLimit })}
                             className="px-2 py-1 rounded-lg border border-dashed border-slate-300 hover:border-indigo-400 hover:text-indigo-700 text-slate-500 font-semibold text-[11px]"
                             title={`Also assign to ${uk.name}`}
                           >
@@ -915,11 +930,12 @@ export default function ParentHub({
                   <button
                     onClick={() => {
                       if (!title.trim() || selectedKidIds.length === 0) return;
+                      const cap = frequency === 'Weekly' ? parseInt(weeklyLimit, 10) || 1 : 1;
                       if (assignMode === 'alternate' && selectedKidIds.length > 1) {
-                        onAddChore({ title: title.trim(), rotation: selectedKidIds, reward: parseFloat(reward) || 0, frequency, photoRequired, requireApproval });
+                        onAddChore({ title: title.trim(), rotation: selectedKidIds, reward: parseFloat(reward) || 0, frequency, weeklyLimit: cap, photoRequired, requireApproval });
                       } else {
                         selectedKidIds.forEach((id) => {
-                          onAddChore({ title: title.trim(), assignedTo: id, reward: parseFloat(reward) || 0, frequency, photoRequired, requireApproval });
+                          onAddChore({ title: title.trim(), assignedTo: id, reward: parseFloat(reward) || 0, frequency, weeklyLimit: cap, photoRequired, requireApproval });
                         });
                       }
                       setTitle('');
@@ -968,7 +984,20 @@ export default function ParentHub({
                       </div>
                     )}
                   </div>
-                  <div className="flex gap-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    {frequency === 'Weekly' && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-semibold text-slate-600">Max / week:</span>
+                        <Select value={weeklyLimit} onChange={(e) => setWeeklyLimit(e.target.value)} wrapperClassName="w-36" className="py-1 text-xs font-semibold">
+                          <option value="1">1× / wk (Standard)</option>
+                          <option value="2">Up to 2× / wk</option>
+                          <option value="3">Up to 3× / wk</option>
+                          <option value="4">Up to 4× / wk</option>
+                          <option value="5">Up to 5× / wk</option>
+                          <option value="6">Up to 6× / wk</option>
+                        </Select>
+                      </div>
+                    )}
                     <label className="flex items-center gap-1.5 text-slate-600">
                       <input type="checkbox" checked={photoRequired} onChange={(e) => setPhotoRequired(e.target.checked)} className="rounded" /> Photo Proof
                     </label>
@@ -1387,6 +1416,19 @@ export default function ParentHub({
                   <input value={editReward} onChange={(e) => setEditReward(e.target.value)} type="number" step="0.05" min="0" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
                 </div>
               </div>
+              {editFreq === 'Weekly' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Max Completions per Week</label>
+                  <Select value={editWeeklyLimit} onChange={(e) => setEditWeeklyLimit(e.target.value)}>
+                    <option value="1">1× / week (Standard)</option>
+                    <option value="2">Up to 2× / week</option>
+                    <option value="3">Up to 3× / week</option>
+                    <option value="4">Up to 4× / week</option>
+                    <option value="5">Up to 5× / week</option>
+                    <option value="6">Up to 6× / week</option>
+                  </Select>
+                </div>
+              )}
               {state.members.length > 1 && (
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -1465,6 +1507,7 @@ export default function ParentHub({
                     if (!editTitle.trim()) return;
                     const r = Math.max(0, parseFloat(editReward) || 0);
                     const rot = editIsAlternating && editRotationIds.length > 1 ? editRotationIds : undefined;
+                    const cap = editFreq === 'Weekly' ? parseInt(editWeeklyLimit, 10) || 1 : 1;
                     onUpdateChore(editingChore.id, {
                       title: editTitle.trim(),
                       assignedTo: rot ? (rot.includes(editKidId) ? editKidId : rot[0]) : editKidId,
@@ -1472,6 +1515,8 @@ export default function ParentHub({
                       rotationIndex: rot ? Math.max(0, rot.indexOf(editKidId)) : undefined,
                       reward: r,
                       frequency: editFreq,
+                      weeklyLimit: cap > 1 ? cap : undefined,
+                      weeklyDone: cap > 1 ? Math.min(editingChore.weeklyDone || 0, cap) : undefined,
                       photoRequired: editPhoto,
                       requireApproval: editApproval,
                     });

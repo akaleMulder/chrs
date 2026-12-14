@@ -111,6 +111,11 @@ export default function TeenDashboard({ member, vacationMode, chores, transactio
                     <div>
                       <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-1.5">
                         <span>{c.tier} · {c.status.replace('_', ' ')}</span>
+                        {c.frequency === 'Weekly' && c.weeklyLimit > 1 && (
+                          <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold text-[10px]">
+                            {c.weeklyDone || 0}/{c.weeklyLimit} this wk
+                          </span>
+                        )}
                         {Array.isArray(c.rotation) && c.rotation.length > 1 && (
                           <span className="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-semibold text-[10px]">⇄ Your Turn</span>
                         )}

@@ -13,11 +13,13 @@ import SuperAdmin from './components/SuperAdmin';
 import ShareModal from './components/ShareModal';
 import SetupWizardModal from './components/SetupWizardModal';
 
-const advanceRotation = (c) => {
+const advanceRotation = (c, { resetWeekly = false } = {}) => {
+  const weeklyPatch = resetWeekly ? { weeklyDone: 0 } : {};
   if (Array.isArray(c.rotation) && c.rotation.length > 1) {
     const nextIdx = ((c.rotationIndex || 0) + 1) % c.rotation.length;
     return {
       ...c,
+      ...weeklyPatch,
       rotationIndex: nextIdx,
       assignedTo: c.rotation[nextIdx],
       status: 'open',
@@ -25,7 +27,7 @@ const advanceRotation = (c) => {
       rejectionReason: '',
     };
   }
-  return { ...c, status: 'open', proofUrl: null, rejectionReason: '' };
+  return { ...c, ...weeklyPatch, status: 'open', proofUrl: null, rejectionReason: '' };
 };
 
 export default function App() {
@@ -86,30 +88,61 @@ export default function App() {
     const chore = state.chores.find((c) => c.id === choreId);
     if (!chore) return;
     const txId = `t-${Date.now()}`;
+    const limit = chore.frequency === 'Weekly' && chore.weeklyLimit > 1 ? chore.weeklyLimit : 1;
+    const nextDone = (chore.weeklyDone || 0) + 1;
+    const hitCap = nextDone >= limit;
+    const isRot = Array.isArray(chore.rotation) && chore.rotation.length > 1;
+    const prevWeeklyDone = chore.weeklyDone || 0;
+    const prevAssignedTo = chore.assignedTo;
+    const prevRotationIndex = chore.rotationIndex || 0;
+
     setState((prev) => {
       const kid = prev.members.find((m) => m.id === chore.assignedTo);
       return {
         ...prev,
-        chores: prev.chores.map((c) => (c.id === choreId ? { ...c, status: 'approved', streak: (c.streak || 0) + 1 } : c)),
+        chores: prev.chores.map((c) => {
+          if (c.id !== choreId) return c;
+          if (!hitCap) {
+            const rotated = isRot ? advanceRotation(c) : { ...c, status: 'open', proofUrl: null, rejectionReason: '' };
+            return { ...rotated, weeklyDone: nextDone, streak: (c.streak || 0) + 1 };
+          }
+          return { ...c, weeklyDone: limit > 1 ? nextDone : c.weeklyDone, status: 'approved', streak: (c.streak || 0) + 1 };
+        }),
         members: prev.members.map((m) =>
           m.id === chore.assignedTo
             ? { ...m, balance: +(m.balance + chore.reward).toFixed(2), monthlyEarned: +(m.monthlyEarned + chore.reward).toFixed(2), creditScore: m.ageGroup === 'teen' ? Math.min(850, m.creditScore + 5) : m.creditScore }
             : m
         ),
-        transactions: chore.reward > 0 && kid ? [{ id: txId, memberId: kid.id, type: 'chore_payout', amount: chore.reward, note: `Approved: ${chore.title}`, date: 'Just now' }, ...prev.transactions] : prev.transactions,
+        transactions: chore.reward > 0 && kid ? [{ id: txId, memberId: kid.id, type: 'chore_payout', amount: chore.reward, note: `Approved: ${chore.title}${limit > 1 ? ` (${nextDone}/${limit})` : ''}`, date: 'Just now' }, ...prev.transactions] : prev.transactions,
       };
     });
-    setUndoData({ choreId, memberId: chore.assignedTo, amount: chore.reward, txId });
+    setUndoData({ choreId, memberId: chore.assignedTo, amount: chore.reward, txId, prevWeeklyDone, prevAssignedTo, prevRotationIndex });
     setTimeout(() => setUndoData(null), 5000);
     fire();
-    toast(`Approved & paid ${fmt(chore.reward)}!`, 'emerald');
+    toast(
+      limit > 1
+        ? `Approved (${nextDone}/${limit} this week) & paid ${fmt(chore.reward)}!`
+        : `Approved & paid ${fmt(chore.reward)}!`,
+      'emerald'
+    );
   };
 
   const handleUndoApprove = () => {
     if (!undoData) return;
     setState((prev) => ({
       ...prev,
-      chores: prev.chores.map((c) => (c.id === undoData.choreId ? { ...c, status: 'pending_approval', streak: Math.max(0, (c.streak || 1) - 1) } : c)),
+      chores: prev.chores.map((c) =>
+        c.id === undoData.choreId
+          ? {
+              ...c,
+              status: 'pending_approval',
+              weeklyDone: undoData.prevWeeklyDone ?? c.weeklyDone,
+              assignedTo: undoData.prevAssignedTo ?? c.assignedTo,
+              rotationIndex: undoData.prevRotationIndex ?? c.rotationIndex,
+              streak: Math.max(0, (c.streak || 1) - 1),
+            }
+          : c
+      ),
       members: prev.members.map((m) =>
         m.id === undoData.memberId
           ? {
@@ -444,7 +477,7 @@ export default function App() {
             onReopenChore={(choreId) => {
               const target = state.chores.find((c) => c.id === choreId);
               const rotated = target?.rotation?.length > 1;
-              setState((prev) => ({ ...prev, chores: prev.chores.map((c) => (c.id === choreId ? advanceRotation(c) : c)) }));
+              setState((prev) => ({ ...prev, chores: prev.chores.map((c) => (c.id === choreId ? advanceRotation(c, { resetWeekly: true }) : c)) }));
               toast(rotated ? 'Chore re-opened & rotated to next kid!' : 'Chore re-opened for next cycle!', 'indigo');
             }}
             onRotateChore={(choreId) => {
@@ -463,14 +496,14 @@ export default function App() {
               setState((prev) => ({
                 ...prev,
                 chores: prev.chores.map((c) => {
-                  if (c.status === 'approved' && c.frequency === freq) {
+                  if (c.frequency === freq && (c.status === 'approved' || (c.weeklyDone || 0) > 0)) {
                     count += 1;
-                    return advanceRotation(c);
+                    return advanceRotation(c, { resetWeekly: true });
                   }
                   return c;
                 }),
               }));
-              toast(count > 0 ? `Re-opened ${count} ${freq.toLowerCase()} chore(s)!` : `No paid ${freq.toLowerCase()} chores to reset.`, count > 0 ? 'indigo' : 'amber');
+              toast(count > 0 ? `Reset ${count} ${freq.toLowerCase()} chore(s)!` : `No completed ${freq.toLowerCase()} chores to reset.`, count > 0 ? 'indigo' : 'amber');
             }}
             onBulkUpdateRewards={(updatesMap, memberTargetUpdates) => {
               const ids = Object.keys(updatesMap);
@@ -531,7 +564,7 @@ export default function App() {
               setState((prev) => ({ ...prev, payoutRequests: prev.payoutRequests.map((r) => (r.id === reqId ? { ...r, status: 'declined' } : r)) }));
               toast('Cash out declined.', 'amber');
             }}
-            onAddChore={({ title, assignedTo, rotation, reward, photoRequired, requireApproval, tier, frequency }) => {
+            onAddChore={({ title, assignedTo, rotation, reward, photoRequired, requireApproval, tier, frequency, weeklyLimit }) => {
               const isRot = Array.isArray(rotation) && rotation.length > 1;
               const activeId = isRot ? rotation[0] : assignedTo;
               const kid = state.members.find((m) => m.id === activeId);
@@ -544,6 +577,7 @@ export default function App() {
                   title,
                   tier: tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit'),
                   frequency: frequency || 'Weekly',
+                  ...(frequency === 'Weekly' && weeklyLimit > 1 ? { weeklyLimit, weeklyDone: 0 } : {}),
                   reward,
                   photoRequired,
                   requireApproval: requireApproval ?? true,
@@ -690,7 +724,7 @@ export default function App() {
               setState((prev) => ({
                 ...prev,
                 members: prev.members.map((m) => ({ ...m, monthlyEarned: 0 })),
-                chores: prev.chores.map((c) => (c.status === 'approved' ? advanceRotation(c) : c)),
+                chores: prev.chores.map((c) => (c.status === 'approved' || (c.weeklyDone || 0) > 0 ? advanceRotation(c, { resetWeekly: true }) : c)),
               }));
               toast('Started a fresh month! Monthly progress reset & chores re-opened.', 'indigo');
             }}

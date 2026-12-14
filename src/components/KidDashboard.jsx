@@ -232,6 +232,11 @@ export default function KidDashboard({
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <span className="text-[11px] font-semibold text-slate-500">{c.tier} · {c.frequency}</span>
                             <div className="flex items-center gap-1.5">
+                              {c.frequency === 'Weekly' && c.weeklyLimit > 1 && (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">
+                                  {c.weeklyDone || 0}/{c.weeklyLimit} this wk
+                                </span>
+                              )}
                               {Array.isArray(c.rotation) && c.rotation.length > 1 && (
                                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">
                                   ⇄ Your Turn

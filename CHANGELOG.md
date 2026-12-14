@@ -1,3 +1,8 @@
+## v2.7.0 (2026-12-13)
+- Added **Max Completions per Week** setting (e.g. **Up to 3× / wk**) on Weekly chores when creating or editing.
+- Tracks weekly progress (`1/3`, `2/3`, `3/3`) on Kid, Teen, and Parent dashboards and locks the chore once the weekly cap is reached until **↻ Reset Weekly**.
+- Factored weekly caps into Weekly/Monthly totals and the **Monthly Budget Auto-Pricer**.
+
 ## v2.6.0 (2026-12-13)
 - Clarified **Weekend** frequency as **1× per weekend** across dropdowns, badges, and monthly math, and added **↻ Reset Weekend**.
 - Added **Alternating Chores** (turn-based rotation across kids) with automatic turn passing on reset/re-open, a manual **⇄ Next** button, and **⇄ Your Turn** badges on Kid/Teen dashboards.

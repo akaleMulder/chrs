@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.7.0',
+    date: '2026-12-13',
+    changes: [
+      'Added Max Completions per Week setting (e.g. Up to 3x / wk) on Weekly chores when creating or editing.',
+      'Tracks weekly completion progress (e.g. 1/3, 2/3, 3/3) on Kid, Teen, and Parent dashboards and locks the chore once the weekly cap is reached until Reset Weekly.',
+      'Factored weekly completion caps into Weekly/Monthly totals and the Monthly Budget Auto-Pricer.',
+    ],
+  },
+  {
     version: '2.6.0',
     date: '2026-12-13',
     changes: [
