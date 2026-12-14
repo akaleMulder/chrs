@@ -227,6 +227,27 @@ export default function ParentHub({
   const [editIsAlternating, setEditIsAlternating] = useState(false);
   const [editRotationIds, setEditRotationIds] = useState([]);
 
+  // Catalog Assign Modal (asks for monetary value & kids before assigning)
+  const [catalogModalItem, setCatalogModalItem] = useState(null);
+  const [catTitle, setCatTitle] = useState('');
+  const [catReward, setCatReward] = useState('0.75');
+  const [catFreq, setCatFreq] = useState('Weekly');
+  const [catWeeklyLimit, setCatWeeklyLimit] = useState('1');
+  const [catKidIds, setCatKidIds] = useState([]);
+  const [catMode, setCatMode] = useState('each'); // 'each' | 'alternate'
+  const [catPhoto, setCatPhoto] = useState(false);
+  const [catApproval, setCatApproval] = useState(true);
+
+  const validSelectedKidIds = useMemo(() => {
+    const valid = selectedKidIds.filter((id) => state.members.some((m) => m.id === id));
+    return valid.length > 0 ? valid : (state.members[0]?.id ? [state.members[0].id] : []);
+  }, [selectedKidIds, state.members]);
+
+  const activeFilterKid = useMemo(
+    () => (choreFilterKid === 'all' || state.members.some((m) => m.id === choreFilterKid) ? choreFilterKid : 'all'),
+    [choreFilterKid, state.members]
+  );
+
   const catalogKid = state.members.find((m) => m.id === catalogKidId) || state.members[0];
   const pending = state.chores.filter((c) => c.status === 'pending_approval');
   const pendingCash = state.payoutRequests.filter((r) => r.status === 'pending');
@@ -235,15 +256,15 @@ export default function ParentHub({
 
   const kidScopedChores = useMemo(
     () =>
-      choreFilterKid === 'all'
+      activeFilterKid === 'all'
         ? state.chores
-        : state.chores.filter((c) => c.assignedTo === choreFilterKid || (Array.isArray(c.rotation) && c.rotation.includes(choreFilterKid))),
-    [state.chores, choreFilterKid]
+        : state.chores.filter((c) => c.assignedTo === activeFilterKid || (Array.isArray(c.rotation) && c.rotation.includes(activeFilterKid))),
+    [state.chores, activeFilterKid]
   );
 
   const totals = useMemo(
-    () => calcChoreTotals(kidScopedChores, choreFilterKid === 'all' ? null : choreFilterKid),
-    [kidScopedChores, choreFilterKid]
+    () => calcChoreTotals(kidScopedChores, activeFilterKid === 'all' ? null : activeFilterKid),
+    [kidScopedChores, activeFilterKid]
   );
 
   const budgetPlan = useMemo(
@@ -252,9 +273,9 @@ export default function ParentHub({
         strategy: pricingStrategy,
         keepHabitZero,
         includeOneTime: includeOneTimeInBudget,
-        scopedKidId: choreFilterKid === 'all' ? null : choreFilterKid,
+        scopedKidId: activeFilterKid === 'all' ? null : activeFilterKid,
       }),
-    [kidScopedChores, budgetInput, pricingStrategy, keepHabitZero, includeOneTimeInBudget, choreFilterKid]
+    [kidScopedChores, budgetInput, pricingStrategy, keepHabitZero, includeOneTimeInBudget, activeFilterKid]
   );
 
   // Group chores by title + frequency + reward (or rotation) so shared chores appear in one compact row
@@ -290,9 +311,9 @@ export default function ParentHub({
           g.isAlternating ? g.rotation : g.items.map((x) => x.assignedTo)
         );
         const isShared = !g.isAlternating && uniqueKidIds.size > 1;
-        const visibleItems = choreFilterKid === 'all'
+        const visibleItems = activeFilterKid === 'all'
           ? g.items
-          : g.items.filter((x) => x.assignedTo === choreFilterKid || (Array.isArray(x.rotation) && x.rotation.includes(choreFilterKid)));
+          : g.items.filter((x) => x.assignedTo === activeFilterKid || (Array.isArray(x.rotation) && x.rotation.includes(activeFilterKid)));
         return { ...g, isShared, uniqueKidCount: uniqueKidIds.size, visibleItems };
       })
       .filter((g) => g.visibleItems.length > 0)
@@ -304,7 +325,7 @@ export default function ParentHub({
       })
       .filter((g) => (freqFilter === 'all' ? true : g.frequency === freqFilter))
       .filter((g) => (!q ? true : g.title.toLowerCase().includes(q)));
-  }, [state.chores, choreFilterKid, scopeFilter, freqFilter, choreSearch]);
+  }, [state.chores, activeFilterKid, scopeFilter, freqFilter, choreSearch]);
 
   const filteredCatalog = useMemo(() => {
     const q = catalogSearch.trim().toLowerCase();
@@ -354,7 +375,7 @@ export default function ParentHub({
     e.target.value = '';
   };
 
-  const filterKidObj = choreFilterKid !== 'all' ? state.members.find((m) => m.id === choreFilterKid) : null;
+  const filterKidObj = activeFilterKid !== 'all' ? state.members.find((m) => m.id === activeFilterKid) : null;
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-6">
@@ -726,7 +747,7 @@ export default function ParentHub({
                     setChoreFilterKid('all');
                     setBudgetInput(String(state.members.reduce((s, m) => s + (Number(m.monthlyTarget) || 20), 0)));
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${choreFilterKid === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeFilterKid === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
                 >
                   All Kids ({state.chores.length})
                 </button>
@@ -739,7 +760,7 @@ export default function ParentHub({
                         setChoreFilterKid(m.id);
                         setBudgetInput(String(m.monthlyTarget || 20));
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${choreFilterKid === m.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${activeFilterKid === m.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
                     >
                       {m.avatar} {m.name} ({count})
                     </button>
@@ -790,9 +811,17 @@ export default function ParentHub({
             ) : (
               <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
                 {groupedChores.map((g) => {
+                  const normGroupTitle = g.title.trim().toLowerCase();
                   const unassignedKids = g.isAlternating
                     ? []
-                    : state.members.filter((m) => !g.items.some((x) => x.assignedTo === m.id));
+                    : state.members.filter(
+                        (m) =>
+                          !state.chores.some(
+                            (x) =>
+                              x.title.trim().toLowerCase() === normGroupTitle &&
+                              (x.assignedTo === m.id || (Array.isArray(x.rotation) && x.rotation.includes(m.id)))
+                          )
+                      );
                   const rotNames = g.isAlternating
                     ? g.rotation.map((id) => state.members.find((m) => m.id === id)?.name || 'Kid').join(' → ')
                     : '';
@@ -929,29 +958,28 @@ export default function ParentHub({
                   <input value={reward} onChange={(e) => setReward(e.target.value)} type="number" step="0.05" placeholder="Reward ($)" className="border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num" />
                   <button
                     onClick={() => {
-                      if (!title.trim() || selectedKidIds.length === 0) return;
+                      if (!title.trim() || validSelectedKidIds.length === 0) return;
                       const cap = frequency === 'Weekly' ? parseInt(weeklyLimit, 10) || 1 : 1;
-                      if (assignMode === 'alternate' && selectedKidIds.length > 1) {
-                        onAddChore({ title: title.trim(), rotation: selectedKidIds, reward: parseFloat(reward) || 0, frequency, weeklyLimit: cap, photoRequired, requireApproval });
+                      const parsedReward = Math.max(0, parseFloat(reward) || 0);
+                      if (assignMode === 'alternate' && validSelectedKidIds.length > 1) {
+                        onAddChore({ title: title.trim(), rotation: validSelectedKidIds, reward: parsedReward, frequency, weeklyLimit: cap, photoRequired, requireApproval });
                       } else {
-                        selectedKidIds.forEach((id) => {
-                          onAddChore({ title: title.trim(), assignedTo: id, reward: parseFloat(reward) || 0, frequency, weeklyLimit: cap, photoRequired, requireApproval });
-                        });
+                        onAddChore({ title: title.trim(), assignedIds: validSelectedKidIds, reward: parsedReward, frequency, weeklyLimit: cap, photoRequired, requireApproval });
                       }
                       setTitle('');
                     }}
                     className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
                   >
-                    {assignMode === 'alternate' && selectedKidIds.length > 1
-                      ? `⇄ Alternate (${selectedKidIds.length})`
-                      : `Assign (${selectedKidIds.length})`}
+                    {assignMode === 'alternate' && validSelectedKidIds.length > 1
+                      ? `⇄ Alternate (${validSelectedKidIds.length})`
+                      : `Assign (${validSelectedKidIds.length})`}
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-slate-600">Assign to:</span>
                     {state.members.map((m) => {
-                      const active = selectedKidIds.includes(m.id);
+                      const active = validSelectedKidIds.includes(m.id);
                       return (
                         <button
                           key={m.id}
@@ -965,7 +993,7 @@ export default function ParentHub({
                         </button>
                       );
                     })}
-                    {selectedKidIds.length > 1 && (
+                    {validSelectedKidIds.length > 1 && (
                       <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden ml-1">
                         <button
                           type="button"
@@ -1014,7 +1042,7 @@ export default function ParentHub({
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button onClick={() => setShowCatalog((v) => !v)} className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                <span>{showCatalog ? '▾' : '▸'} 28 Suggested $20/Mo Chores Catalog</span>
+                <span>{showCatalog ? '▾' : '▸'} 28 Suggested Chores Catalog</span>
               </button>
               {showCatalog && (
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1025,80 +1053,61 @@ export default function ParentHub({
                     placeholder="Filter catalog..."
                     className="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs"
                   />
-                  <span className="font-semibold text-slate-600">Quick Assign:</span>
-                  <Select value={catalogKidId} onChange={(e) => setCatalogKidId(e.target.value)} className="py-1.5 text-xs font-semibold">
-                    {state.members.map((m) => <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>)}
-                  </Select>
                 </div>
               )}
             </div>
             {showCatalog && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1 mt-3 pt-3 border-t border-slate-100">
                 {filteredCatalog.map((item, idx) => {
+                  const normItem = item.title.trim().toLowerCase();
+                  const matchingChores = state.chores.filter((c) => c.title.trim().toLowerCase() === normItem);
+                  const isAlternating = matchingChores.some((c) => Array.isArray(c.rotation) && c.rotation.length > 1);
                   const assignedKids = state.members.filter((m) =>
-                    state.chores.some((c) => c.title === item.title && c.assignedTo === m.id)
+                    matchingChores.some((c) => c.assignedTo === m.id || (Array.isArray(c.rotation) && c.rotation.includes(m.id)))
                   );
-                  const targetId = catalogKid?.id || catalogKidId;
-                  const alreadyForSelected = assignedKids.some((m) => m.id === targetId);
+                  const allAssigned = state.members.length > 0 && assignedKids.length >= state.members.length;
                   return (
-                    <div key={idx} className={`border rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs ${alreadyForSelected ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'}`}>
+                    <div key={idx} className={`border rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs ${assignedKids.length > 0 ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'}`}>
                       <div className="min-w-0">
                         <div className="font-semibold text-slate-900 truncate">{item.emoji} {item.title}</div>
                         <div className="text-slate-500 flex flex-wrap items-center gap-1.5">
-                          <span>{item.frequency} · {fmt(item.reward)}</span>
-                          {assignedKids.map((k) => (
-                            <span key={k.id} className="px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 font-semibold text-[10px]">
-                              ✓ {k.name}
+                          <span>{item.frequency === 'Weekend' ? 'Weekend (1×)' : item.frequency} · Suggested {fmt(item.reward)}</span>
+                          {isAlternating ? (
+                            <span className="px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 font-semibold text-[10px]">
+                              ⇄ Alternates ({assignedKids.map((k) => k.name).join(' → ')})
                             </span>
-                          ))}
+                          ) : (
+                            assignedKids.map((k) => (
+                              <span key={k.id} className="px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 font-semibold text-[10px]">
+                                ✓ {k.name}
+                              </span>
+                            ))
+                          )}
                         </div>
                       </div>
-                      <div className="flex gap-1 shrink-0">
-                        <button
-                          onClick={() => onAddChore({ title: item.title, assignedTo: targetId, reward: item.reward, photoRequired: item.photoRequired, requireApproval, tier: item.tier, frequency: item.frequency })}
-                          className={`px-2 py-1 rounded-lg font-semibold transition ${
-                            alreadyForSelected
-                              ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                              : 'bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-800'
-                          }`}
-                        >
-                          + {catalogKid?.name || 'Kid'}
-                        </button>
-                        {state.members.length > 1 && (
-                          <>
-                            <button
-                              onClick={() => {
-                                state.members.forEach((m) => {
-                                  if (!state.chores.some((c) => c.title === item.title && c.assignedTo === m.id)) {
-                                    onAddChore({ title: item.title, assignedTo: m.id, reward: item.reward, photoRequired: item.photoRequired, requireApproval, tier: item.tier, frequency: item.frequency });
-                                  }
-                                });
-                              }}
-                              className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 font-semibold transition"
-                              title="Assign to all kids"
-                            >
-                              + All
-                            </button>
-                            <button
-                              onClick={() => {
-                                onAddChore({
-                                  title: item.title,
-                                  rotation: state.members.map((m) => m.id),
-                                  reward: item.reward,
-                                  photoRequired: item.photoRequired,
-                                  requireApproval,
-                                  tier: item.tier,
-                                  frequency: item.frequency,
-                                });
-                              }}
-                              className="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-600 hover:text-white text-purple-700 font-semibold transition"
-                              title="Assign as alternating chore across all kids"
-                            >
-                              ⇄ Alt
-                            </button>
-                          </>
-                        )}
-                      </div>
+                      <button
+                        onClick={() => {
+                          const defaultIds = state.members
+                            .filter((m) => !assignedKids.some((ak) => ak.id === m.id))
+                            .map((m) => m.id);
+                          setCatalogModalItem(item);
+                          setCatTitle(item.title);
+                          setCatReward(Number(item.reward).toFixed(2));
+                          setCatFreq(item.frequency || 'Weekly');
+                          setCatWeeklyLimit('1');
+                          setCatKidIds(defaultIds.length > 0 ? [defaultIds[0]] : (state.members[0]?.id ? [state.members[0].id] : []));
+                          setCatMode('each');
+                          setCatPhoto(Boolean(item.photoRequired));
+                          setCatApproval(true);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg font-bold shrink-0 transition ${
+                          allAssigned
+                            ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                            : 'bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700'
+                        }`}
+                      >
+                        {allAssigned ? 'Assigned ✓' : '+ Assign...'}
+                      </button>
                     </div>
                   );
                 })}
@@ -1384,6 +1393,159 @@ export default function ParentHub({
             >
               Save Goal
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Assign Suggested Chore Modal */}
+      {catalogModalItem && (
+        <div onClick={() => setCatalogModalItem(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-bold text-slate-900">{catalogModalItem.emoji} Assign Suggested Chore</h3>
+              <button onClick={() => setCatalogModalItem(null)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Chore Title</label>
+                <input value={catTitle} onChange={(e) => setCatTitle(e.target.value)} type="text" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Monetary Value ($)</label>
+                  <input
+                    value={catReward}
+                    onChange={(e) => setCatReward(e.target.value)}
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    autoFocus
+                    className="w-full border-2 border-indigo-300 focus:border-indigo-600 rounded-xl px-3 py-2 text-sm font-mono-num font-bold"
+                  />
+                  <span className="text-[10px] text-slate-400">Catalog suggestion: {fmt(catalogModalItem.reward)} (0 = Citizen Habit)</span>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Frequency</label>
+                  <Select value={catFreq} onChange={(e) => setCatFreq(e.target.value)}>
+                    <option value="Daily">Daily</option>
+                    <option value="Weekly">Weekly</option>
+                    <option value="Weekend">Weekend (1×/wknd)</option>
+                    <option value="One-Time">One-Time</option>
+                  </Select>
+                </div>
+              </div>
+
+              {catFreq === 'Weekly' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Max Completions per Week</label>
+                  <Select value={catWeeklyLimit} onChange={(e) => setCatWeeklyLimit(e.target.value)}>
+                    <option value="1">1× / week (Standard)</option>
+                    <option value="2">Up to 2× / week</option>
+                    <option value="3">Up to 3× / week</option>
+                    <option value="4">Up to 4× / week</option>
+                    <option value="5">Up to 5× / week</option>
+                    <option value="6">Up to 6× / week</option>
+                  </Select>
+                </div>
+              )}
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-semibold text-slate-600">Assign to</label>
+                  {catKidIds.length > 1 && (
+                    <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => setCatMode('each')}
+                        className={`px-2 py-0.5 text-[11px] font-bold ${catMode === 'each' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600'}`}
+                      >
+                        Each Kid
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCatMode('alternate')}
+                        className={`px-2 py-0.5 text-[11px] font-bold ${catMode === 'alternate' ? 'bg-purple-600 text-white' : 'bg-white text-slate-600'}`}
+                      >
+                        ⇄ Alternate Turns
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {state.members.map((m) => {
+                    const active = catKidIds.includes(m.id);
+                    const normT = catTitle.trim().toLowerCase();
+                    const alreadyHas = state.chores.some(
+                      (c) => c.title.trim().toLowerCase() === normT && (c.assignedTo === m.id || (Array.isArray(c.rotation) && c.rotation.includes(m.id)))
+                    );
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() =>
+                          setCatKidIds((prev) =>
+                            prev.includes(m.id) ? (prev.length > 1 ? prev.filter((x) => x !== m.id) : prev) : [...prev, m.id]
+                          )
+                        }
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${
+                          active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300'
+                        }`}
+                      >
+                        {m.avatar} {m.name} {alreadyHas ? '(already has)' : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-4 pt-1">
+                <label className="flex items-center gap-2 text-xs text-slate-600">
+                  <input type="checkbox" checked={catPhoto} onChange={(e) => setCatPhoto(e.target.checked)} className="rounded" /> Require Photo Proof
+                </label>
+                <label className="flex items-center gap-2 text-xs text-slate-600">
+                  <input type="checkbox" checked={catApproval} onChange={(e) => setCatApproval(e.target.checked)} className="rounded" /> Require Parent Approval
+                </label>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => setCatalogModalItem(null)} className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    if (!catTitle.trim() || catKidIds.length === 0) return;
+                    const parsedR = Math.max(0, parseFloat(catReward) || 0);
+                    const cap = catFreq === 'Weekly' ? parseInt(catWeeklyLimit, 10) || 1 : 1;
+                    if (catMode === 'alternate' && catKidIds.length > 1) {
+                      onAddChore({
+                        title: catTitle.trim(),
+                        rotation: catKidIds,
+                        reward: parsedR,
+                        frequency: catFreq,
+                        weeklyLimit: cap,
+                        photoRequired: catPhoto,
+                        requireApproval: catApproval,
+                      });
+                    } else {
+                      onAddChore({
+                        title: catTitle.trim(),
+                        assignedIds: catKidIds,
+                        reward: parsedR,
+                        frequency: catFreq,
+                        weeklyLimit: cap,
+                        photoRequired: catPhoto,
+                        requireApproval: catApproval,
+                      });
+                    }
+                    setCatalogModalItem(null);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm"
+                >
+                  Confirm &amp; Assign
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

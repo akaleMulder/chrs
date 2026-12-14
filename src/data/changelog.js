@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.7.1',
+    date: '2026-12-13',
+    changes: [
+      'Added Assign Suggested Chore modal so picking a catalog chore asks for the monetary value ($), frequency, weekly cap, and kids/rotation mode before assigning.',
+      'Fixed duplicate and conflicting single-kid + alternating chore assignments across Custom Chore, Catalog, and Starter Pack actions.',
+      'Hardened stale kid filter/selection guards when kids are added or removed.',
+    ],
+  },
+  {
     version: '2.7.0',
     date: '2026-12-13',
     changes: [

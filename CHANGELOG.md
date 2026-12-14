@@ -1,3 +1,8 @@
+## v2.7.1 (2026-12-13)
+- Added **Assign Suggested Chore** modal: clicking a catalog chore now asks for the monetary value (`$`), frequency, weekly cap, and kid(s) / alternating mode before assigning.
+- Fixed duplicate and conflicting single-kid + alternating chore assignments across Custom Chore, Catalog, and Starter Pack actions.
+- Hardened stale kid filter/selection guards when kids are added or removed.
+
 ## v2.7.0 (2026-12-13)
 - Added **Max Completions per Week** setting (e.g. **Up to 3× / wk**) on Weekly chores when creating or editing.
 - Tracks weekly progress (`1/3`, `2/3`, `3/3`) on Kid, Teen, and Parent dashboards and locks the chore once the weekly cap is reached until **↻ Reset Weekly**.

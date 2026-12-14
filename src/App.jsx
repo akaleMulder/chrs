@@ -564,37 +564,85 @@ export default function App() {
               setState((prev) => ({ ...prev, payoutRequests: prev.payoutRequests.map((r) => (r.id === reqId ? { ...r, status: 'declined' } : r)) }));
               toast('Cash out declined.', 'amber');
             }}
-            onAddChore={({ title, assignedTo, rotation, reward, photoRequired, requireApproval, tier, frequency, weeklyLimit }) => {
+            onAddChore={({ title, assignedTo, assignedIds, rotation, reward, photoRequired, requireApproval, tier, frequency, weeklyLimit }) => {
+              const normTitle = title.trim().toLowerCase();
+              const resolvedTier = tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit');
+              const freq = frequency || 'Weekly';
+              const capObj = freq === 'Weekly' && weeklyLimit > 1 ? { weeklyLimit, weeklyDone: 0 } : {};
+              const hasKidChore = (c, kidId) =>
+                c.title.trim().toLowerCase() === normTitle &&
+                (c.assignedTo === kidId || (Array.isArray(c.rotation) && c.rotation.includes(kidId)));
+
               const isRot = Array.isArray(rotation) && rotation.length > 1;
-              const activeId = isRot ? rotation[0] : assignedTo;
-              const kid = state.members.find((m) => m.id === activeId);
+              if (isRot) {
+                const alreadyRot = state.chores.some(
+                  (c) => c.title.trim().toLowerCase() === normTitle && Array.isArray(c.rotation) && c.rotation.length > 1
+                );
+                if (alreadyRot) {
+                  toast(`"${title}" is already set up as an alternating chore.`, 'amber');
+                  return;
+                }
+                const firstKid = state.members.find((m) => m.id === rotation[0]);
+                setState((prev) => ({
+                  ...prev,
+                  chores: [
+                    {
+                      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+                      assignedTo: rotation[0],
+                      rotation,
+                      rotationIndex: 0,
+                      title: title.trim(),
+                      tier: resolvedTier,
+                      frequency: freq,
+                      ...capObj,
+                      reward,
+                      photoRequired,
+                      requireApproval: requireApproval ?? true,
+                      status: 'open',
+                      streak: 0,
+                      proofUrl: null,
+                      rejectionReason: '',
+                    },
+                    // Remove any non-alternating duplicate of the same title for kids in this rotation
+                    ...prev.chores.filter(
+                      (c) => !(c.title.trim().toLowerCase() === normTitle && !Array.isArray(c.rotation) && rotation.includes(c.assignedTo))
+                    ),
+                  ],
+                }));
+                toast(`Added alternating "${title.trim()}" (starts with ${firstKid ? firstKid.name : 'first kid'})!`, 'emerald');
+                return;
+              }
+
+              const targetIds = Array.isArray(assignedIds) && assignedIds.length > 0 ? assignedIds : [assignedTo];
+              const freshIds = targetIds.filter((id) => !state.chores.some((c) => hasKidChore(c, id)));
+              if (freshIds.length === 0) {
+                toast(`"${title.trim()}" is already assigned to the selected kid(s).`, 'amber');
+                return;
+              }
+              const newChores = freshIds.map((id, idx) => ({
+                id: `c-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+                assignedTo: id,
+                title: title.trim(),
+                tier: resolvedTier,
+                frequency: freq,
+                ...capObj,
+                reward,
+                photoRequired,
+                requireApproval: requireApproval ?? true,
+                status: 'open',
+                streak: 0,
+                proofUrl: null,
+                rejectionReason: '',
+              }));
+              const names = freshIds.map((id) => state.members.find((m) => m.id === id)?.name || 'child').join(' & ');
               setState((prev) => ({
                 ...prev,
-                chores: [{
-                  id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-                  assignedTo: activeId,
-                  ...(isRot ? { rotation, rotationIndex: 0 } : {}),
-                  title,
-                  tier: tier || (reward >= 1.25 ? 'Tier 3 · Weekend Bounty' : reward > 0 ? 'Tier 2 · Weekly Core' : 'Tier 0 · Citizen Habit'),
-                  frequency: frequency || 'Weekly',
-                  ...(frequency === 'Weekly' && weeklyLimit > 1 ? { weeklyLimit, weeklyDone: 0 } : {}),
-                  reward,
-                  photoRequired,
-                  requireApproval: requireApproval ?? true,
-                  status: 'open',
-                  streak: 0,
-                  proofUrl: null,
-                  rejectionReason: '',
-                }, ...prev.chores],
+                chores: [...newChores, ...prev.chores],
               }));
-              toast(
-                isRot
-                  ? `Added alternating "${title}" (starts with ${kid ? kid.name : 'first kid'})!`
-                  : `Assigned "${title}" to ${kid ? kid.name : 'child'}!`,
-                'emerald'
-              );
+              toast(`Assigned "${title.trim()}" to ${names}!`, 'emerald');
             }}
             onLoadPack={(memberId) => {
+              const kid = state.members.find((m) => m.id === memberId);
               const starter = [
                 CHORE_CATALOG.find((c) => c.title.includes('Make Bed')),
                 CHORE_CATALOG.find((c) => c.title.includes('Dishwasher')),
@@ -602,11 +650,39 @@ export default function App() {
                 CHORE_CATALOG.find((c) => c.title.includes('Laundry')),
                 CHORE_CATALOG.find((c) => c.title.includes('Vacuum')),
               ].filter(Boolean);
+              const toAdd = starter.filter(
+                (item) =>
+                  !state.chores.some(
+                    (c) =>
+                      c.title.trim().toLowerCase() === item.title.trim().toLowerCase() &&
+                      (c.assignedTo === memberId || (Array.isArray(c.rotation) && c.rotation.includes(memberId)))
+                  )
+              );
+              if (toAdd.length === 0) {
+                toast(`${kid ? kid.name : 'Child'} already has all 5 starter chores!`, 'amber');
+                return;
+              }
               setState((prev) => ({
                 ...prev,
-                chores: [...starter.map((item, idx) => ({ id: `c-${Date.now()}-${idx}`, assignedTo: memberId, title: item.title, tier: item.tier, frequency: item.frequency, reward: item.reward, photoRequired: item.photoRequired, requireApproval: true, status: 'open', streak: 0, proofUrl: null, rejectionReason: '' })), ...prev.chores],
+                chores: [
+                  ...toAdd.map((item, idx) => ({
+                    id: `c-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
+                    assignedTo: memberId,
+                    title: item.title,
+                    tier: item.tier,
+                    frequency: item.frequency,
+                    reward: item.reward,
+                    photoRequired: item.photoRequired,
+                    requireApproval: true,
+                    status: 'open',
+                    streak: 0,
+                    proofUrl: null,
+                    rejectionReason: '',
+                  })),
+                  ...prev.chores,
+                ],
               }));
-              toast('Loaded $5.00/wk ($20/mo) chore pack!', 'emerald');
+              toast(`Loaded ${toAdd.length} starter chore(s) for ${kid ? kid.name : 'child'}!`, 'emerald');
             }}
             onSetInterestRate={(val) => setState((prev) => ({ ...prev, weeklyInterestRate: val }))}
             onPayInterest={() => {
