@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Palette, Wallet, Sparkles, TrendingUp, GraduationCap, Lightbulb, Vault, ArrowLeftRight } from 'lucide-react';
+import { Palette, Wallet, Sparkles, TrendingUp, GraduationCap, Lightbulb, Vault, ArrowLeftRight, UserPen } from 'lucide-react';
 import { MONEY_TIPS, AVATAR_OPTIONS, THEME_OPTIONS } from '../data/learningContent';
 import { fmt } from '../utils/qr';
 import LearningHub from './LearningHub';
@@ -46,6 +46,9 @@ export default function KidDashboard({
   const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * MONEY_TIPS.length));
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profName, setProfName] = useState(member.name);
+  const [profAge, setProfAge] = useState(String(member.age));
   const [showCashOutModal, setShowCashOutModal] = useState(false);
   const [showNewGoalModal, setShowNewGoalModal] = useState(false);
   const [showSuggestModal, setShowSuggestModal] = useState(false);
@@ -83,11 +86,21 @@ export default function KidDashboard({
                 {member.avatar}
               </button>
               <div>
-                <p className="text-white/80 text-xs font-semibold uppercase tracking-wider">Kid Dashboard · Code {member.kidCode}</p>
+                <p className="text-white/80 text-xs font-semibold uppercase tracking-wider">Kid Dashboard · Age {member.age} · Code {member.kidCode}</p>
                 <h1 className="text-2xl font-extrabold">Hi, {member.name}!</h1>
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setProfName(member.name);
+                  setProfAge(String(member.age));
+                  setShowProfileModal(true);
+                }}
+                className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <UserPen className="w-4 h-4" /> Edit Profile
+              </button>
               <button onClick={() => setShowThemeModal(true)} className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold flex items-center gap-1.5 transition">
                 <Palette className="w-4 h-4" /> Theme
               </button>
@@ -395,6 +408,80 @@ export default function KidDashboard({
           />
         )}
       </div>
+
+      {/* Edit Profile Modal */}
+      {showProfileModal && (
+        <div onClick={() => setShowProfileModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-extrabold text-slate-900">Edit Profile</h3>
+              <button onClick={() => setShowProfileModal(false)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 pb-2 border-b border-slate-100">
+                <button
+                  onClick={() => { setShowProfileModal(false); setShowAvatarModal(true); }}
+                  className="text-3xl w-12 h-12 rounded-2xl bg-slate-100 hover:bg-indigo-50 flex items-center justify-center transition"
+                  title="Change Avatar"
+                >
+                  {member.avatar}
+                </button>
+                <div className="text-xs text-slate-500">
+                  <div className="font-semibold text-slate-800">Kid Login Code: <span className="font-mono-num">{member.kidCode}</span></div>
+                  <button
+                    onClick={() => { setShowProfileModal(false); setShowAvatarModal(true); }}
+                    className="text-indigo-600 font-bold hover:underline"
+                  >
+                    Change Avatar →
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Name</label>
+                <input
+                  value={profName}
+                  onChange={(e) => setProfName(e.target.value)}
+                  type="text"
+                  placeholder="Your name"
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Age</label>
+                <input
+                  value={profAge}
+                  onChange={(e) => setProfAge(e.target.value)}
+                  type="number"
+                  min="4"
+                  max="18"
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num"
+                />
+              </div>
+              <div className="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 text-[11px] text-emerald-800">
+                This device remembers your profile as your starting screen until someone switches profiles or opens Parent Hub.
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button onClick={() => setShowProfileModal(false)} className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    const cleanName = profName.trim();
+                    if (!cleanName) return;
+                    const parsedAge = parseInt(profAge, 10);
+                    const finalAge = isNaN(parsedAge) ? member.age : Math.min(18, Math.max(4, parsedAge));
+                    onUpdateProfileStyle(member.id, { name: cleanName, age: finalAge });
+                    setShowProfileModal(false);
+                  }}
+                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm"
+                >
+                  Save Profile
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Theme Picker Modal */}
       {showThemeModal && (

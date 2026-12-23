@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { fmt } from '../utils/qr';
 
-export default function TeenDashboard({ member, vacationMode, chores, transactions, moneyTips, weeklyInterestRate, onCompleteChore, onUpdateSplit, onRequestLoan, onRepayLoan }) {
+export default function TeenDashboard({ member, vacationMode, chores, transactions, moneyTips, weeklyInterestRate, onCompleteChore, onUpdateSplit, onRequestLoan, onRepayLoan, onUpdateProfileStyle }) {
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profName, setProfName] = useState(member.name);
+  const [profAge, setProfAge] = useState(String(member.age));
   const myChores = chores.filter((c) => c.assignedTo === member.id);
   const myTx = transactions.filter((t) => t.memberId === member.id).slice(0, 8);
   const pacingPct = Math.min(100, Math.round((member.monthlyEarned / member.monthlyTarget) * 100));
@@ -16,8 +20,18 @@ export default function TeenDashboard({ member, vacationMode, chores, transactio
               <div className="flex items-center gap-3">
                 <span className="text-3xl w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center">{member.avatar}</span>
                 <div>
-                  <p className="text-xs font-mono-num text-[#00E676] uppercase tracking-wider">Teen Fintech · Code {member.kidCode}</p>
-                  <h1 className="text-2xl font-bold">{member.name}&apos;s Account</h1>
+                  <p className="text-xs font-mono-num text-[#00E676] uppercase tracking-wider">Teen Fintech · Age {member.age} · Code {member.kidCode}</p>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-2xl font-bold">{member.name}&apos;s Account</h1>
+                    {onUpdateProfileStyle && (
+                      <button
+                        onClick={() => { setProfName(member.name); setProfAge(String(member.age)); setShowProfileModal(true); }}
+                        className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 transition"
+                      >
+                        Edit Profile
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="text-right">
@@ -155,6 +169,43 @@ export default function TeenDashboard({ member, vacationMode, chores, transactio
           )}
         </section>
       </div>
+    
+      {showProfileModal && (
+        <div onClick={() => setShowProfileModal(false)} className="no-print fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-[#111827] border border-[#1F2937] text-slate-100 rounded-3xl shadow-2xl max-w-sm w-full p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-bold">Edit Profile</h3>
+              <button onClick={() => setShowProfileModal(false)} className="text-slate-400 hover:text-white font-bold">✕</button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Name</label>
+                <input value={profName} onChange={(e) => setProfName(e.target.value)} type="text" className="w-full bg-[#090D16] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Age</label>
+                <input value={profAge} onChange={(e) => setProfAge(e.target.value)} type="number" min="4" max="18" className="w-full bg-[#090D16] border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono-num text-white" />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button onClick={() => setShowProfileModal(false)} className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">Cancel</button>
+                <button
+                  onClick={() => {
+                    const cleanName = profName.trim();
+                    if (!cleanName) return;
+                    const parsedAge = parseInt(profAge, 10);
+                    const finalAge = isNaN(parsedAge) ? member.age : Math.min(18, Math.max(4, parsedAge));
+                    onUpdateProfileStyle(member.id, { name: cleanName, age: finalAge });
+                    setShowProfileModal(false);
+                  }}
+                  className="flex-1 py-2 rounded-xl bg-[#00E676] text-slate-950 text-xs font-bold"
+                >
+                  Save Profile
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

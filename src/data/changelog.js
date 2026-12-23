@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.8.0',
+    date: '2026-12-23',
+    changes: [
+      'Added Edit Profile modal to Kid and Teen dashboards so kids or parents can edit Name, Age, and Avatar directly (plus an Edit Profile shortcut on Parent Hub Overview cards).',
+      'Added persistent kid login session: once a kid opens or logs into their profile on a device, that dashboard stays their default starting screen until someone switches profiles or opens Parent Hub.',
+      'When reopening into a remembered kid session, Parent Hub requires the 4-digit PIN so kids stay on their own dashboard.',
+    ],
+  },
+  {
     version: '2.7.3',
     date: '2026-12-13',
     changes: [

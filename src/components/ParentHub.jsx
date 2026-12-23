@@ -475,6 +475,9 @@ export default function ParentHub({
                     >
                       +/- Balance
                     </button>
+                    <button onClick={() => setTab('kids')} className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+                      Edit Profile
+                    </button>
                     <button onClick={() => onSelectMember(m.id)} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">
                       View As
                     </button>

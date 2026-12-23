@@ -25,3 +25,29 @@ export function saveState(state) {
     // ignore
   }
 }
+
+const SESSION_KEY = 'family_ledger_active_member_id';
+
+export function loadSessionMemberId() {
+  try {
+    return localStorage.getItem(SESSION_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSessionMemberId(memberId) {
+  try {
+    if (memberId) {
+      localStorage.setItem(SESSION_KEY, memberId);
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function clearSessionMemberId() {
+  saveSessionMemberId(null);
+}

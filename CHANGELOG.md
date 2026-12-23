@@ -1,3 +1,8 @@
+## v2.8.0 (2026-12-23)
+- Added **Edit Profile** modal to Kid and Teen dashboards to change **Name**, **Age**, and **Avatar** directly (plus an **Edit Profile** shortcut on Parent Hub Overview cards).
+- Added persistent kid session: once a kid logs in or opens their profile on a device, that dashboard stays their starting screen on future visits until someone switches profiles or opens **Parent Hub**.
+- Protected Parent Hub with the PIN whenever reopening straight into a remembered kid session.
+
 ## v2.7.3 (2026-12-13)
 - Fixed bug where editing **Monthly Target** (or any child field) redirected back to a previously viewed kid profile because of a lingering `#profile=` URL hash.
 - Set **Parent Command Hub** as the default starting page on launch (while keeping `#profile=` share links working for kids).

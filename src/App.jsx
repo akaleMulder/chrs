@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { CHORE_CATALOG, getDefaultState } from './data/choreCatalog';
-import { loadState, saveState } from './services/storage';
+import { loadState, saveState, loadSessionMemberId, saveSessionMemberId, clearSessionMemberId } from './services/storage';
 import { fmt } from './utils/qr';
 import TopBar from './components/TopBar';
 import Footer from './components/Footer';
@@ -32,9 +32,19 @@ const advanceRotation = (c, { resetWeekly = false } = {}) => {
 
 export default function App() {
   const [state, setState] = useState(loadState);
-  const [activeView, setActiveView] = useState('parent');
-  const [activeMemberId, setActiveMemberId] = useState(null);
-  const [parentUnlocked, setParentUnlocked] = useState(true);
+  const [initialSessionId] = useState(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
+    if (hash.startsWith('#profile=')) {
+      return hash.replace('#profile=', '').trim();
+    }
+    return loadSessionMemberId();
+  });
+  const hasValidInitialMember = Boolean(
+    initialSessionId && state.members.some((m) => m.id === initialSessionId)
+  );
+  const [activeView, setActiveView] = useState(hasValidInitialMember ? 'member' : 'parent');
+  const [activeMemberId, setActiveMemberId] = useState(hasValidInitialMember ? initialSessionId : null);
+  const [parentUnlocked, setParentUnlocked] = useState(!hasValidInitialMember);
   const [undoData, setUndoData] = useState(null);
 
   const [modal, setModal] = useState(null);
@@ -51,6 +61,7 @@ export default function App() {
       if (hash.startsWith('#profile=')) {
         const id = hash.replace('#profile=', '').trim();
         if (state.members.some((m) => m.id === id)) {
+          saveSessionMemberId(id);
           setActiveMemberId(id);
           setActiveView('member');
         }
@@ -72,6 +83,7 @@ export default function App() {
   const fire = () => confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
 
   const selectMember = (id) => {
+    saveSessionMemberId(id);
     setActiveMemberId(id);
     setActiveView('member');
     window.location.hash = `profile=${id}`;
@@ -83,8 +95,11 @@ export default function App() {
       setModal('pin');
       return;
     }
-    if (target !== 'member' && window.location.hash) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (target !== 'member') {
+      clearSessionMemberId();
+      if (window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
     }
     setActiveView(target);
   };
@@ -330,6 +345,13 @@ export default function App() {
                 }));
                 toast('$5.00 0% Micro-Loan credited!', 'emerald');
               }}
+              onUpdateProfileStyle={(memberId, patch) => {
+                setState((prev) => ({
+                  ...prev,
+                  members: prev.members.map((m) => (m.id === memberId ? { ...m, ...patch } : m)),
+                }));
+                toast('Profile updated!', 'emerald');
+              }}
               onRepayLoan={(memberId) => {
                 const m = state.members.find((x) => x.id === memberId);
                 if (!m || m.balance < 2) { toast('Need at least $2.00 balance to repay.', 'amber'); return; }
@@ -438,7 +460,7 @@ export default function App() {
                   ...prev,
                   members: prev.members.map((m) => (m.id === memberId ? { ...m, ...patch } : m)),
                 }));
-                toast('Updated look!', 'emerald');
+                toast('Profile updated!', 'emerald');
               }}
               onCompleteLesson={(memberId, lessonId, lessonTitle) => {
                 const m = state.members.find((x) => x.id === memberId);
@@ -767,6 +789,9 @@ export default function App() {
               if (state.members.length <= 1) {
                 toast('Keep at least one child profile.', 'amber');
                 return;
+              }
+              if (loadSessionMemberId() === memberId) {
+                clearSessionMemberId();
               }
               setState((prev) => ({
                 ...prev,
