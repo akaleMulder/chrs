@@ -79,6 +79,7 @@ export function getDefaultState() {
     ],
     chores: [],
     choreSuggestions: [],
+    goalRequests: [],
     transactions: [],
     payoutRequests: [],
     investmentOptions: [

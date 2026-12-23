@@ -374,6 +374,7 @@ export default function App() {
               vacationMode={state.vacationMode}
               chores={state.chores}
               choreSuggestions={state.choreSuggestions || []}
+              goalRequests={state.goalRequests || []}
               transactions={state.transactions}
               investmentOptions={state.investmentOptions}
               investments={state.investments}
@@ -397,6 +398,49 @@ export default function App() {
               }}
               onTransferGoal={(memberId, goalId) => { setModalCtx({ memberId, goalId }); setInputVal('1.00'); setModal('transfer'); }}
               onAddGoal={handleAddGoal}
+              onRequestGoalChange={(memberId, goalId, { action, title, target, emoji, note }) => {
+                const kid = state.members.find((m) => m.id === memberId);
+                const goal = kid?.goals.find((g) => g.id === goalId);
+                if (!goal) return;
+                setState((prev) => ({
+                  ...prev,
+                  goalRequests: [
+                    {
+                      id: `gr-${Date.now()}`,
+                      memberId,
+                      goalId,
+                      action,
+                      currentTitle: goal.title,
+                      currentTarget: goal.target,
+                      currentEmoji: goal.emoji,
+                      savedAmount: goal.saved || 0,
+                      title: action === 'edit' ? title : goal.title,
+                      target: action === 'edit' ? target : goal.target,
+                      emoji: action === 'edit' ? emoji : goal.emoji,
+                      note: note || '',
+                      status: 'pending',
+                      parentComment: '',
+                    },
+                    ...(prev.goalRequests || []),
+                  ],
+                  notifications: [
+                    {
+                      id: `n-${Date.now()}`,
+                      text: `${kid ? kid.name : 'A child'} requested to ${action} goal "${goal.title}"`,
+                      time: 'Just now',
+                      read: false,
+                    },
+                    ...prev.notifications,
+                  ],
+                }));
+                toast(`Goal ${action} request sent to Parent Hub!`, 'emerald');
+              }}
+              onDismissGoalRequest={(reqId) => {
+                setState((prev) => ({
+                  ...prev,
+                  goalRequests: (prev.goalRequests || []).filter((r) => r.id !== reqId),
+                }));
+              }}
               onClaimGoal={(memberId, goalId) => {
                 const m = state.members.find((x) => x.id === memberId);
                 const g = m?.goals.find((x) => x.id === goalId);
@@ -575,6 +619,61 @@ export default function App() {
                 ),
               }));
               toast('Suggestion declined with comment.', 'amber');
+            }}
+            onApproveGoalRequest={(reqId, comment) => {
+              const req = (state.goalRequests || []).find((r) => r.id === reqId);
+              if (!req) return;
+              setState((prev) => {
+                const kid = prev.members.find((m) => m.id === req.memberId);
+                const goal = kid?.goals.find((g) => g.id === req.goalId);
+                const refund = req.action === 'delete' && goal ? Number(goal.saved) || 0 : 0;
+                const members = prev.members.map((m) => {
+                  if (m.id !== req.memberId) return m;
+                  if (req.action === 'delete') {
+                    return {
+                      ...m,
+                      balance: +(m.balance + refund).toFixed(2),
+                      goals: m.goals.filter((g) => g.id !== req.goalId),
+                    };
+                  }
+                  return {
+                    ...m,
+                    goals: m.goals.map((g) =>
+                      g.id === req.goalId
+                        ? { ...g, title: req.title, target: Math.max(1, Number(req.target) || g.target), emoji: req.emoji || g.emoji }
+                        : g
+                    ),
+                  };
+                });
+                const newTx =
+                  refund > 0
+                    ? [{ id: `t-${Date.now()}`, memberId: req.memberId, type: 'goal_refund', amount: refund, note: `Deleted goal "${req.currentTitle}" (refunded to wallet)`, date: 'Just now' }, ...prev.transactions]
+                    : prev.transactions;
+                return {
+                  ...prev,
+                  members,
+                  transactions: newTx,
+                  goalRequests: (prev.goalRequests || []).map((r) =>
+                    r.id === reqId
+                      ? { ...r, status: 'approved', parentComment: comment.trim() || (req.action === 'delete' ? 'Goal removed.' : 'Goal updated!') }
+                      : r
+                  ),
+                };
+              });
+              toast(req.action === 'delete' ? 'Goal deleted (any saved money returned to wallet).' : 'Goal updated!', 'emerald');
+            }}
+            onRejectGoalRequest={(reqId, comment) => {
+              if (!comment.trim()) {
+                toast('Please add a short comment explaining why.', 'amber');
+                return;
+              }
+              setState((prev) => ({
+                ...prev,
+                goalRequests: (prev.goalRequests || []).map((r) =>
+                  r.id === reqId ? { ...r, status: 'rejected', parentComment: comment.trim() } : r
+                ),
+              }));
+              toast('Goal request declined with comment.', 'amber');
             }}
             onApproveCashOut={(reqId) => {
               const req = state.payoutRequests.find((r) => r.id === reqId);

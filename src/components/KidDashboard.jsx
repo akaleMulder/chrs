@@ -24,6 +24,7 @@ export default function KidDashboard({
   vacationMode,
   chores,
   choreSuggestions = [],
+  goalRequests = [],
   transactions,
   investmentOptions,
   investments,
@@ -34,6 +35,8 @@ export default function KidDashboard({
   onDismissSuggestion,
   onTransferGoal,
   onAddGoal,
+  onRequestGoalChange,
+  onDismissGoalRequest,
   onClaimGoal,
   onVaultTransfer,
   onInvest,
@@ -51,6 +54,11 @@ export default function KidDashboard({
   const [profAge, setProfAge] = useState(String(member.age));
   const [showCashOutModal, setShowCashOutModal] = useState(false);
   const [showNewGoalModal, setShowNewGoalModal] = useState(false);
+  const [goalReqModal, setGoalReqModal] = useState(null); // { goal, action: 'edit' | 'delete' }
+  const [grTitle, setGrTitle] = useState('');
+  const [grTarget, setGrTarget] = useState('20');
+  const [grEmoji, setGrEmoji] = useState('🎯');
+  const [grNote, setGrNote] = useState('');
   const [showSuggestModal, setShowSuggestModal] = useState(false);
   const [sugTitle, setSugTitle] = useState('');
   const [sugReward, setSugReward] = useState('0.75');
@@ -69,6 +77,7 @@ export default function KidDashboard({
   const dailyTip = MONEY_TIPS[tipIdx % MONEY_TIPS.length];
   const myChores = chores.filter((c) => c.assignedTo === member.id);
   const mySuggestions = choreSuggestions.filter((s) => s.memberId === member.id);
+  const myGoalReqs = goalRequests.filter((r) => r.memberId === member.id);
   const myTx = transactions.filter((t) => t.memberId === member.id).slice(0, 8);
   const myInvestments = investments.filter((i) => i.kidId === member.id && i.status === 'active');
   const myPendingCash = payoutRequests.filter((r) => r.memberId === member.id && r.status === 'pending');
@@ -235,9 +244,67 @@ export default function KidDashboard({
                             + Add from Balance
                           </button>
                         )}
+                        <div className="flex items-center justify-end gap-3 mt-2.5 pt-2 border-t border-slate-100 text-[11px] font-semibold">
+                          <button
+                            onClick={() => {
+                              setGrTitle(g.title);
+                              setGrTarget(String(g.target));
+                              setGrEmoji(g.emoji || '🎯');
+                              setGrNote('');
+                              setGoalReqModal({ goal: g, action: 'edit' });
+                            }}
+                            className="text-slate-500 hover:text-indigo-600 transition"
+                          >
+                            Request Edit
+                          </button>
+                          <button
+                            onClick={() => {
+                              setGrNote('');
+                              setGoalReqModal({ goal: g, action: 'delete' });
+                            }}
+                            className="text-slate-500 hover:text-rose-600 transition"
+                          >
+                            Request Delete
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {myGoalReqs.length > 0 && (
+                <div className="mt-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">🎯 Goal Change Requests</div>
+                  <div className="space-y-2">
+                    {myGoalReqs.map((r) => (
+                      <div key={r.id} className="flex flex-wrap items-start justify-between gap-2 p-2.5 rounded-xl bg-slate-50 text-xs">
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900">
+                            {r.action === 'delete'
+                              ? `Delete "${r.currentTitle}"`
+                              : `Edit "${r.currentTitle}" → ${r.emoji} ${r.title} (${fmt(r.target)})`}
+                          </div>
+                          {r.note && <div className="text-slate-500 mt-0.5">&ldquo;{r.note}&rdquo;</div>}
+                          {r.parentComment && (
+                            <div className={`mt-1 font-semibold ${r.status === 'approved' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                              Parent note: {r.parentComment}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className={`px-2 py-0.5 rounded-full font-bold ${
+                            r.status === 'pending' ? 'bg-amber-100 text-amber-800' : r.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                          }`}>
+                            {r.status === 'pending' ? 'Waiting' : r.status === 'approved' ? 'Approved ✓' : 'Declined'}
+                          </span>
+                          {r.status !== 'pending' && (
+                            <button onClick={() => onDismissGoalRequest(r.id)} className="text-slate-400 hover:text-slate-600 font-bold" title="Dismiss">✕</button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </section>
@@ -561,6 +628,59 @@ export default function KidDashboard({
               className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm"
             >
               Add Savings Goal
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Request Goal Edit / Delete Modal */}
+      {goalReqModal && (
+        <div onClick={() => setGoalReqModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <h3 className="text-lg font-extrabold text-slate-900">
+                {goalReqModal.action === 'delete' ? 'Request Goal Deletion' : 'Request Goal Edit'}
+              </h3>
+              <button onClick={() => setGoalReqModal(null)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button>
+            </div>
+            <p className="text-xs text-slate-500 mb-3">
+              {goalReqModal.action === 'delete'
+                ? `Ask a parent to remove "${goalReqModal.goal.title}". Any saved money (${fmt(goalReqModal.goal.saved)}) goes back to your wallet.`
+                : `Propose changes for "${goalReqModal.goal.title}". A parent will review and approve them.`}
+            </p>
+            {goalReqModal.action === 'edit' && (
+              <div className="space-y-2.5 mb-3">
+                <div className="grid grid-cols-4 gap-2">
+                  <input value={grEmoji} onChange={(e) => setGrEmoji(e.target.value)} type="text" maxLength={2} className="border border-slate-300 rounded-xl px-3 py-2 text-center text-lg" />
+                  <input value={grTitle} onChange={(e) => setGrTitle(e.target.value)} type="text" placeholder="New goal name" className="col-span-3 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+                </div>
+                <input value={grTarget} onChange={(e) => setGrTarget(e.target.value)} type="number" step="1" min="1" placeholder="New target ($)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num" />
+              </div>
+            )}
+            <input
+              value={grNote}
+              onChange={(e) => setGrNote(e.target.value)}
+              type="text"
+              placeholder="Optional reason for parent..."
+              className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-4"
+            />
+            <button
+              onClick={() => {
+                if (goalReqModal.action === 'edit' && !grTitle.trim()) return;
+                onRequestGoalChange(member.id, goalReqModal.goal.id, {
+                  action: goalReqModal.action,
+                  title: grTitle.trim(),
+                  target: Math.max(1, parseFloat(grTarget) || goalReqModal.goal.target),
+                  emoji: grEmoji.trim() || '🎯',
+                  note: grNote.trim(),
+                });
+                setGoalReqModal(null);
+              }}
+              className={`w-full py-2.5 rounded-xl text-white font-bold text-sm ${
+                goalReqModal.action === 'delete' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'
+              }`}
+            >
+              {goalReqModal.action === 'delete' ? 'Send Delete Request' : 'Send Edit Request'}
             </button>
           </div>
         </div>

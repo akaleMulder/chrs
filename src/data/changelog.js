@@ -1,5 +1,13 @@
 export const CHANGELOG = [
   {
+    version: '2.9.0',
+    date: '2026-12-23',
+    changes: [
+      'Added Goal Edit & Delete Requests: kids can tap Request Edit or Request Delete on any savings goal with an optional note.',
+      'Added Goal Edit & Delete Requests review section to Parent Hub Approvals tab (approving a delete automatically refunds any saved amount back to the kid wallet).',
+    ],
+  },
+  {
     version: '2.8.2',
     date: '2026-12-23',
     changes: [

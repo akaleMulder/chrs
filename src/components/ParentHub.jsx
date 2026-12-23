@@ -138,6 +138,8 @@ export default function ParentHub({
   onBulkUpdateRewards,
   onAcceptSuggestion,
   onRejectSuggestion,
+  onApproveGoalRequest,
+  onRejectGoalRequest,
   onApproveCashOut,
   onDeclineCashOut,
   onAddChore,
@@ -227,6 +229,7 @@ export default function ParentHub({
 
   const [sugComments, setSugComments] = useState({});
   const [sugRewards, setSugRewards] = useState({});
+  const [goalComments, setGoalComments] = useState({});
 
   const [editingChore, setEditingChore] = useState(null);
   const [editTitle, setEditTitle] = useState('');
@@ -264,6 +267,7 @@ export default function ParentHub({
   const pending = state.chores.filter((c) => c.status === 'pending_approval');
   const pendingCash = state.payoutRequests.filter((r) => r.status === 'pending');
   const pendingSuggestions = (state.choreSuggestions || []).filter((s) => s.status === 'pending');
+  const pendingGoalReqs = (state.goalRequests || []).filter((r) => r.status === 'pending');
   const activeInvs = state.investments.filter((i) => i.status === 'active');
 
   const kidScopedChores = useMemo(
@@ -347,7 +351,7 @@ export default function ParentHub({
 
   const tabs = [
     { id: 'overview', label: 'Budget & Overview' },
-    { id: 'approvals', label: `Approvals (${pending.length + pendingCash.length + pendingSuggestions.length})` },
+    { id: 'approvals', label: `Approvals (${pending.length + pendingCash.length + pendingSuggestions.length + pendingGoalReqs.length})` },
     { id: 'chores', label: `Chores & Assign (${state.chores.length})` },
     { id: 'bank', label: 'Bank & Interest' },
     { id: 'kids', label: 'Family & Settings' },
@@ -635,6 +639,67 @@ export default function ParentHub({
                             className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
                           >
                             Accept &amp; Add Chore
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-slate-500 uppercase mb-3">Goal Edit &amp; Delete Requests ({pendingGoalReqs.length})</h2>
+            {pendingGoalReqs.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center text-slate-500 text-sm">No goal change requests right now.</div>
+            ) : (
+              <div className="space-y-2.5">
+                {pendingGoalReqs.map((r) => {
+                  const kid = state.members.find((m) => m.id === r.memberId);
+                  const commentVal = goalComments[r.id] ?? '';
+                  return (
+                    <div key={r.id} className={`bg-white border rounded-2xl p-4 shadow-sm space-y-3 ${r.action === 'delete' ? 'border-rose-200' : 'border-indigo-200'}`}>
+                      <div className="flex items-start gap-3">
+                        <span className="text-2xl">{kid ? kid.avatar : '👤'}</span>
+                        <div>
+                          <div className={`text-xs font-semibold ${r.action === 'delete' ? 'text-rose-600' : 'text-indigo-600'}`}>
+                            {kid ? kid.name : 'Kid'} wants to {r.action === 'delete' ? 'delete' : 'edit'} a savings goal
+                          </div>
+                          <h3 className="font-bold text-slate-900">
+                            {r.action === 'delete'
+                              ? `${r.currentEmoji || '🎯'} ${r.currentTitle} (Saved: ${fmt(r.savedAmount)})`
+                              : `${r.currentTitle} (${fmt(r.currentTarget)}) → ${r.emoji} ${r.title} (${fmt(r.target)})`}
+                          </h3>
+                          {r.action === 'delete' && r.savedAmount > 0 && (
+                            <p className="text-[11px] text-emerald-700 font-semibold mt-0.5">
+                              Approving returns {fmt(r.savedAmount)} back to {kid ? kid.name : 'their'}&apos;s wallet.
+                            </p>
+                          )}
+                          {r.note && <p className="text-xs text-slate-600 mt-0.5">&ldquo;{r.note}&rdquo;</p>}
+                        </div>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={commentVal}
+                          onChange={(e) => setGoalComments((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                          placeholder="Optional comment for your child (required if declining)..."
+                          className="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs"
+                        />
+                        <div className="flex gap-2 shrink-0">
+                          <button
+                            onClick={() => onRejectGoalRequest(r.id, commentVal)}
+                            className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
+                          >
+                            Decline
+                          </button>
+                          <button
+                            onClick={() => onApproveGoalRequest(r.id, commentVal)}
+                            className={`px-4 py-2 rounded-xl text-white text-xs font-bold ${
+                              r.action === 'delete' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+                            }`}
+                          >
+                            {r.action === 'delete' ? 'Approve Delete' : 'Approve Edit'}
                           </button>
                         </div>
                       </div>

@@ -1,3 +1,7 @@
+## v2.9.0 (2026-12-23)
+- Added **Goal Edit & Delete Requests**: kids can tap **Request Edit** or **Request Delete** on any savings goal with an optional note.
+- Added **Goal Edit & Delete Requests** to **Parent Hub → Approvals** (approving a deletion automatically refunds any saved balance back to the kid's wallet).
+
 ## v2.8.2 (2026-12-23)
 - Mobile QA pass for Pixel 10 / Chrome in Kid Mode: restructured the header card with a clean 3-button row (**Profile**, **Theme**, **Cash Out**) and tightened mobile padding/margins.
 - Fixed **Earn / Grow / Learn** tab bar sizing, **Tip of the Day** wrapping, and chore card badge overflow on narrow phone screens.
