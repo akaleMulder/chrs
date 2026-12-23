@@ -160,11 +160,19 @@ export default function ParentHub({
   onAddKid,
   onStartNewMonth,
   onImportState,
+  syncInfo,
+  onSyncPull,
+  onSyncPush,
+  onSaveSupabaseConfig,
+  onClearSupabaseConfig,
   onOpenSetup,
   onOpenShare,
   onPrintFridge,
 }) {
   const [tab, setTab] = useState('overview');
+  const [sbUrlDraft, setSbUrlDraft] = useState(syncInfo?.source === 'local' ? (syncInfo?.url || '') : '');
+  const [sbKeyDraft, setSbKeyDraft] = useState(syncInfo?.source === 'local' ? (syncInfo?.anonKey || '') : '');
+  const [showSbForm, setShowSbForm] = useState(false);
 
   // New Chore Form
   const [showNewForm, setShowNewForm] = useState(true);
@@ -1570,6 +1578,116 @@ export default function ParentHub({
                 Add Child
               </button>
             </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-bold text-slate-900 text-sm">☁️ Cloud Sync (Supabase)</h3>
+                  {syncInfo?.status === 'synced' && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">● Live Sync</span>
+                  )}
+                  {syncInfo?.status === 'syncing' && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">● Syncing…</span>
+                  )}
+                  {syncInfo?.status === 'error' && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">● Sync Error</span>
+                  )}
+                  {(!syncInfo || syncInfo.status === 'local') && (
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Local Only</span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  {syncInfo?.source === 'env' && 'Connected automatically via GitHub Pages / .env credentials.'}
+                  {syncInfo?.source === 'local' && 'Connected using credentials saved in this browser.'}
+                  {(!syncInfo || syncInfo.source === 'none') && 'Connect a free Supabase project so kids see chores and updates instantly on their phones.'}
+                  {syncInfo?.lastSyncedAt && (
+                    <span className="block text-[11px] text-slate-400 mt-0.5">
+                      Last synced: {new Date(syncInfo.lastSyncedAt).toLocaleString()}
+                    </span>
+                  )}
+                </p>
+                {syncInfo?.error && (
+                  <p className="text-xs text-rose-600 font-medium mt-1">{syncInfo.error}</p>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {syncInfo?.source !== 'none' && (
+                  <>
+                    <button onClick={onSyncPull} className="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold">
+                      ↻ Pull Latest
+                    </button>
+                    <button onClick={onSyncPush} className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold">
+                      ↑ Push This Device
+                    </button>
+                  </>
+                )}
+                {syncInfo?.source !== 'env' && (
+                  <button
+                    onClick={() => setShowSbForm((s) => !s)}
+                    className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+                  >
+                    {showSbForm ? 'Hide Setup' : (syncInfo?.source === 'local' ? 'Edit Keys' : 'Connect Supabase')}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {showSbForm && syncInfo?.source !== 'env' && (
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                <p className="text-xs text-slate-600">
+                  Run <code>supabase/schema.sql</code> in your Supabase SQL Editor, then paste your Project URL and Anon Key below (from <strong>Project Settings → API</strong>).
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Supabase Project URL</label>
+                    <input
+                      value={sbUrlDraft}
+                      onChange={(e) => setSbUrlDraft(e.target.value)}
+                      type="url"
+                      placeholder="https://abcdefghijkl.supabase.co"
+                      className="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-mono-num"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Supabase Anon (Public) Key</label>
+                    <input
+                      value={sbKeyDraft}
+                      onChange={(e) => setSbKeyDraft(e.target.value)}
+                      type="password"
+                      placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                      className="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-mono-num"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => {
+                      if (!sbUrlDraft.trim() || !sbKeyDraft.trim()) return;
+                      onSaveSupabaseConfig({ url: sbUrlDraft.trim(), anonKey: sbKeyDraft.trim() });
+                      setShowSbForm(false);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                  >
+                    Save &amp; Connect
+                  </button>
+                  {syncInfo?.source === 'local' && (
+                    <button
+                      onClick={() => {
+                        onClearSupabaseConfig();
+                        setSbUrlDraft('');
+                        setSbKeyDraft('');
+                        setShowSbForm(false);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
+                    >
+                      Disconnect
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">

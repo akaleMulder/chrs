@@ -1,5 +1,15 @@
 export const CHANGELOG = [
   {
+    version: '3.0.0',
+    date: '2026-12-23',
+    changes: [
+      'Connected Supabase Cloud Sync (zero-dependency REST API) so chores, balances, goals, and requests stay synced across parent and kid devices automatically.',
+      'Added Cloud Sync (Supabase) card in Parent Hub → Family & Settings with live status, Pull Latest, Push This Device, and optional in-browser key setup alongside GitHub Pages Secrets.',
+      'Updated supabase/schema.sql to a single-row JSONB table (family_ledger_state) and wired GitHub Pages workflow secrets.',
+      'Added crisp close (X) buttons to all remaining popups reachable from kids view (PIN, Kid Code, Photo Proof, Redo, Savings Transfer, and Notifications).',
+    ],
+  },
+  {
     version: '2.9.0',
     date: '2026-12-23',
     changes: [

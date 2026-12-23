@@ -1,9 +1,120 @@
 import { getDefaultState } from '../data/choreCatalog';
 
 const STORAGE_KEY = 'family_ledger_v2_react_state';
+const SESSION_KEY = 'family_ledger_active_member_id';
+const SUPABASE_CONFIG_KEY = 'family_ledger_supabase_config';
+const STATE_ROW_ID = 'main';
+
+export function getSupabaseConfig() {
+  const envUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const envKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  if (envUrl && envKey) {
+    return { url: envUrl, anonKey: envKey, source: 'env' };
+  }
+  try {
+    const raw = localStorage.getItem(SUPABASE_CONFIG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const url = (parsed?.url || '').trim().replace(/\/+$/, '');
+      const anonKey = (parsed?.anonKey || '').trim();
+      if (url && anonKey) {
+        return { url, anonKey, source: 'local' };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { url: '', anonKey: '', source: 'none' };
+}
 
 export function isSupabaseConfigured() {
-  return Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY);
+  const cfg = getSupabaseConfig();
+  return Boolean(cfg.url && cfg.anonKey);
+}
+
+export function saveSupabaseConfig({ url, anonKey }) {
+  try {
+    const cleanUrl = (url || '').trim().replace(/\/+$/, '');
+    const cleanKey = (anonKey || '').trim();
+    if (cleanUrl && cleanKey) {
+      localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
+    } else {
+      localStorage.removeItem(SUPABASE_CONFIG_KEY);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function clearSupabaseConfig() {
+  try {
+    localStorage.removeItem(SUPABASE_CONFIG_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function getHeaders(anonKey) {
+  return {
+    apikey: anonKey,
+    Authorization: `Bearer ${anonKey}`,
+    'Content-Type': 'application/json',
+  };
+}
+
+export async function fetchRemoteState() {
+  const cfg = getSupabaseConfig();
+  if (!cfg.url || !cfg.anonKey) return null;
+
+  const endpoint = `${cfg.url}/rest/v1/family_ledger_state?id=eq.${STATE_ROW_ID}&select=data,updated_at`;
+  const res = await fetch(endpoint, {
+    method: 'GET',
+    headers: getHeaders(cfg.anonKey),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Supabase pull failed (${res.status})${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+  }
+
+  const rows = await res.json();
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return null;
+  }
+  return {
+    data: rows[0].data,
+    updatedAt: rows[0].updated_at || new Date().toISOString(),
+  };
+}
+
+export async function pushRemoteState(state) {
+  const cfg = getSupabaseConfig();
+  if (!cfg.url || !cfg.anonKey) return null;
+
+  const endpoint = `${cfg.url}/rest/v1/family_ledger_state?on_conflict=id`;
+  const now = new Date().toISOString();
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      ...getHeaders(cfg.anonKey),
+      Prefer: 'resolution=merge-duplicates,return=representation',
+    },
+    body: JSON.stringify({
+      id: STATE_ROW_ID,
+      data: state,
+      updated_at: now,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Supabase push failed (${res.status})${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+  }
+
+  const rows = await res.json().catch(() => []);
+  return {
+    updatedAt: (Array.isArray(rows) && rows[0]?.updated_at) || now,
+  };
 }
 
 export function loadState() {
@@ -25,8 +136,6 @@ export function saveState(state) {
     // ignore
   }
 }
-
-const SESSION_KEY = 'family_ledger_active_member_id';
 
 export function loadSessionMemberId() {
   try {

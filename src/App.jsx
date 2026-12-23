@@ -1,7 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { CHORE_CATALOG, getDefaultState } from './data/choreCatalog';
-import { loadState, saveState, loadSessionMemberId, saveSessionMemberId, clearSessionMemberId } from './services/storage';
+import {
+  loadState,
+  saveState,
+  loadSessionMemberId,
+  saveSessionMemberId,
+  clearSessionMemberId,
+  getSupabaseConfig,
+  saveSupabaseConfig,
+  clearSupabaseConfig,
+  fetchRemoteState,
+  pushRemoteState,
+} from './services/storage';
 import { fmt } from './utils/qr';
 import TopBar from './components/TopBar';
 import Footer from './components/Footer';
@@ -52,8 +63,124 @@ export default function App() {
   const [inputVal, setInputVal] = useState('');
   const [proofUrl, setProofUrl] = useState(null);
   const [toasts, setToasts] = useState([]);
+  const [syncTick, setSyncTick] = useState(0);
+  const [syncStatus, setSyncStatus] = useState(() => (getSupabaseConfig().source !== 'none' ? 'syncing' : 'local'));
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [syncError, setSyncError] = useState('');
+  const isApplyingRemoteRef = useRef(false);
+  const initialPullDoneRef = useRef(false);
+  const pushTimerRef = useRef(null);
+  const lastRemoteUpdatedAtRef = useRef(null);
+  const stateRef = useRef(state);
 
+  useEffect(() => { stateRef.current = state; }, [state]);
   useEffect(() => { saveState(state); }, [state]);
+
+  const pullFromCloud = useCallback(async ({ silent = false, force = false } = {}) => {
+    const cfg = getSupabaseConfig();
+    if (cfg.source === 'none') {
+      setSyncStatus('local');
+      setSyncError('');
+      return;
+    }
+    try {
+      if (!silent) setSyncStatus('syncing');
+      const remote = await fetchRemoteState();
+      if (!remote) {
+        // First connection — seed cloud with this device's current state
+        const res = await pushRemoteState(stateRef.current);
+        lastRemoteUpdatedAtRef.current = res?.updatedAt || new Date().toISOString();
+        setLastSyncedAt(lastRemoteUpdatedAtRef.current);
+        setSyncStatus('synced');
+        setSyncError('');
+        initialPullDoneRef.current = true;
+        return;
+      }
+      const isNewer = force || !lastRemoteUpdatedAtRef.current || remote.updatedAt !== lastRemoteUpdatedAtRef.current;
+      if (isNewer && remote.data && typeof remote.data === 'object') {
+        lastRemoteUpdatedAtRef.current = remote.updatedAt;
+        isApplyingRemoteRef.current = true;
+        setState({ ...getDefaultState(), ...remote.data });
+        setTimeout(() => { isApplyingRemoteRef.current = false; }, 100);
+      }
+      setLastSyncedAt(remote.updatedAt);
+      setSyncStatus('synced');
+      setSyncError('');
+      initialPullDoneRef.current = true;
+    } catch (err) {
+      setSyncStatus('error');
+      setSyncError(err?.message || 'Unable to sync with Supabase');
+      initialPullDoneRef.current = true;
+    }
+  }, []);
+
+  const pushToCloud = useCallback(async (nextState) => {
+    const cfg = getSupabaseConfig();
+    if (cfg.source === 'none') return;
+    try {
+      setSyncStatus('syncing');
+      const res = await pushRemoteState(nextState);
+      if (res?.updatedAt) {
+        lastRemoteUpdatedAtRef.current = res.updatedAt;
+        setLastSyncedAt(res.updatedAt);
+      } else {
+        setLastSyncedAt(new Date().toISOString());
+      }
+      setSyncStatus('synced');
+      setSyncError('');
+    } catch (err) {
+      setSyncStatus('error');
+      setSyncError(err?.message || 'Unable to push to Supabase');
+    }
+  }, []);
+
+  // Initial pull + polling on visibility/focus
+  useEffect(() => {
+    const cfg = getSupabaseConfig();
+    if (cfg.source === 'none') {
+      setSyncStatus('local');
+      setSyncError('');
+      return;
+    }
+    initialPullDoneRef.current = false;
+    pullFromCloud({ silent: false, force: false });
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        pullFromCloud({ silent: true, force: false });
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        pullFromCloud({ silent: true, force: false });
+      }
+    }, 15000);
+
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      window.clearInterval(intervalId);
+    };
+  }, [pullFromCloud, syncTick]);
+
+  // Debounced auto-push on local state changes
+  useEffect(() => {
+    const cfg = getSupabaseConfig();
+    if (cfg.source === 'none') return;
+    if (!initialPullDoneRef.current) return;
+    if (isApplyingRemoteRef.current) return;
+
+    if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    pushTimerRef.current = window.setTimeout(() => {
+      pushToCloud(stateRef.current);
+    }, 700);
+
+    return () => {
+      if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+    };
+  }, [state, pushToCloud]);
 
   useEffect(() => {
     const syncHash = () => {
@@ -954,6 +1081,29 @@ export default function App() {
               setState({ ...getDefaultState(), ...imported });
               toast('Family backup restored!', 'emerald');
             }}
+            syncInfo={{
+              ...getSupabaseConfig(),
+              status: syncStatus,
+              lastSyncedAt,
+              error: syncError,
+            }}
+            onSyncPull={() => { pullFromCloud({ silent: false, force: true }); toast('Checking cloud for latest updates…', 'indigo'); }}
+            onSyncPush={() => { pushToCloud(stateRef.current); toast('Pushing this device to Supabase…', 'emerald'); }}
+            onSaveSupabaseConfig={(cfg) => {
+              saveSupabaseConfig(cfg);
+              lastRemoteUpdatedAtRef.current = null;
+              setSyncTick((t) => t + 1);
+              toast('Supabase credentials saved! Connecting…', 'emerald');
+            }}
+            onClearSupabaseConfig={() => {
+              clearSupabaseConfig();
+              lastRemoteUpdatedAtRef.current = null;
+              setSyncStatus('local');
+              setLastSyncedAt(null);
+              setSyncError('');
+              setSyncTick((t) => t + 1);
+              toast('Disconnected from cloud sync.', 'amber');
+            }}
             onOpenSetup={() => setModal('setup')}
             onOpenShare={() => setModal('share')}
             onPrintFridge={() => window.print()}
@@ -1012,7 +1162,7 @@ export default function App() {
       {modal === 'pin' && (
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
-            <h3 className="text-lg font-bold mb-2">Parent Hub Access</h3>
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-bold">Parent Hub Access</h3><button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button></div>
             <p className="text-sm text-slate-600 mb-4">
               {state.parentPin === '1234' ? <>Enter your 4-digit Parent PIN (default: <code>1234</code>).</> : 'Enter your 4-digit Parent PIN.'}
             </p>
@@ -1025,7 +1175,7 @@ export default function App() {
       {modal === 'kidcode' && (
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
-            <h3 className="text-lg font-bold mb-2">Enter 4-Digit Kid Code</h3>
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-bold">Enter 4-Digit Kid Code</h3><button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button></div>
             <p className="text-sm text-slate-600 mb-4">
               {state.members.map((m, idx) => (
                 <span key={m.id}>{idx > 0 ? ' · ' : ''}{m.name}: <code>{m.kidCode}</code></span>
@@ -1040,7 +1190,7 @@ export default function App() {
       {modal === 'photo' && modalCtx && (
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
-            <h3 className="text-lg font-bold mb-2">📸 Photo Proof Required</h3>
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-bold">📸 Photo Proof Required</h3><button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button></div>
             <p className="text-sm text-slate-600 mb-4">Upload a photo showing <strong>{modalCtx.title}</strong> is complete.</p>
             <label className="block border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-emerald-500 mb-4">
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const reader = new FileReader(); reader.onload = () => setProofUrl(reader.result); reader.readAsDataURL(f); }} />
@@ -1057,7 +1207,7 @@ export default function App() {
       {modal === 'reject' && modalCtx && (
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
-            <h3 className="text-lg font-bold mb-2">Return Chore for Redo</h3>
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-bold">Return Chore for Redo</h3><button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button></div>
             <p className="text-sm text-slate-600 mb-3">What needs a quick fix on <strong>{modalCtx.title}</strong>?</p>
             <input autoFocus value={inputVal} onChange={(e) => setInputVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submitReject(); }} type="text" placeholder="e.g., Please pick up socks too" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-4" />
             <button onClick={submitReject} className="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-xl text-sm">Return Chore</button>
@@ -1068,7 +1218,7 @@ export default function App() {
       {modal === 'transfer' && modalCtx && (
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
-            <h3 className="text-lg font-bold mb-2">Move to Savings Goal</h3>
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-bold">Move to Savings Goal</h3><button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button></div>
             <div className="flex gap-1.5 mb-3">
               {['0.50', '1.00', '2.00', '5.00'].map((amt) => (
                 <button key={amt} onClick={() => setInputVal(amt)} className="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 text-xs font-mono-num font-bold text-slate-700">
@@ -1085,7 +1235,7 @@ export default function App() {
       {modal === 'notifs' && (
         <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
-            <div className="flex items-center justify-between mb-4"><h3 className="text-lg font-bold">🔔 Notifications</h3><button onClick={() => setModal(null)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button></div>
+            <div className="flex items-center justify-between gap-2 mb-4"><h3 className="text-lg font-bold">🔔 Notifications</h3><button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button></div>
             <div className="divide-y divide-slate-100">{state.notifications.length === 0 ? <p className="text-sm text-slate-500 py-4">No notifications yet.</p> : state.notifications.map((n) => (<div key={n.id} className="py-2.5 text-sm"><div className="text-slate-800">{n.text}</div><div className="text-xs text-slate-400">{n.time}</div></div>))}</div>
           </div>
         </div>

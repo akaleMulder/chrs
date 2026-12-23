@@ -1,3 +1,9 @@
+## v3.0.0 (2026-12-23)
+- Connected **Supabase Cloud Sync** (zero-dependency REST API) so chores, balances, goals, and requests stay synced across parent and kid devices automatically (auto-pull on launch/focus + every 15s, debounced auto-push on edits).
+- Added **Cloud Sync (Supabase)** card in **Parent Hub → Family & Settings** with live status badge, **Pull Latest**, **Push This Device**, and optional in-browser Project URL / Anon Key setup alongside GitHub Pages Secrets.
+- Updated `supabase/schema.sql` to a clean, idempotent `family_ledger_state` JSONB table and wired `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` into `.github/workflows/deploy.yml`.
+- Added crisp close (`✕`) buttons to every remaining popup reachable from kids view (**Parent Hub Access**, **Kid Code**, **Photo Proof**, **Return Chore**, **Move to Savings Goal**, and **Notifications**).
+
 ## v2.9.0 (2026-12-23)
 - Added **Goal Edit & Delete Requests**: kids can tap **Request Edit** or **Request Delete** on any savings goal with an optional note.
 - Added **Goal Edit & Delete Requests** to **Parent Hub → Approvals** (approving a deletion automatically refunds any saved balance back to the kid's wallet).
