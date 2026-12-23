@@ -2,7 +2,7 @@ import { useState } from 'react';
 import pkg from '../../package.json';
 import { CHANGELOG } from '../data/changelog';
 
-export default function Footer({ isDark }) {
+export default function Footer({ isDark, isKidMode, onOpenParent }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -15,6 +15,11 @@ export default function Footer({ isDark }) {
             <button onClick={() => setOpen(true)} className="underline hover:text-indigo-500 transition font-medium">
               Changelog
             </button>
+            {isKidMode && onOpenParent && (
+              <button onClick={onOpenParent} className="underline hover:text-indigo-500 transition font-medium">
+                Parent Login
+              </button>
+            )}
           </div>
         </div>
       </footer>

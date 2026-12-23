@@ -1,3 +1,7 @@
+## v2.8.1 (2026-12-23)
+- Hid **Switch Profile**, **Parent Hub**, **Super Admin**, and **Share with Kids** controls from the top bar when in Kid/Teen mode (brand logo is non-clickable in kid mode too).
+- Added a subtle PIN-protected **Parent Login** link in the footer so parents can still return to Parent Hub from a kid's device.
+
 ## v2.8.0 (2026-12-23)
 - Added **Edit Profile** modal to Kid and Teen dashboards to change **Name**, **Age**, and **Avatar** directly (plus an **Edit Profile** shortcut on Parent Hub Overview cards).
 - Added persistent kid session: once a kid logs in or opens their profile on a device, that dashboard stays their starting screen on future visits until someone switches profiles or opens **Parent Hub**.

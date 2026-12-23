@@ -1,5 +1,13 @@
 export const CHANGELOG = [
   {
+    version: '2.8.1',
+    date: '2026-12-23',
+    changes: [
+      'Hid Switch Profile, Parent Hub, Super Admin, and Share with Kids controls from the top bar when in Kid/Teen mode (and made the brand logo non-clickable in kid mode).',
+      'Added a subtle PIN-protected Parent Login link in the footer so parents can still unlock Parent Hub from a kid device.',
+    ],
+  },
+  {
     version: '2.8.0',
     date: '2026-12-23',
     changes: [

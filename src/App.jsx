@@ -871,7 +871,7 @@ export default function App() {
         )}
       </div>
 
-      <Footer isDark={isDark} />
+      <Footer isDark={isDark} isKidMode={activeView === 'member'} onOpenParent={() => handleNav('parent')} />
 
       {/* Undo Toast */}
       {undoData && (
