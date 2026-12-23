@@ -33,12 +33,12 @@ export default function LearningHub({ completedLessons = [], onCompleteLesson })
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-slate-900">Learning Hub 🎓</h2>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">Learning Hub 🎓</h2>
           <p className="text-sm text-slate-500">Read the story, watch a short clip, and pass the 1-question quiz!</p>
         </div>
-        <div className="min-w-[180px]">
+        <div className="w-full sm:w-auto sm:min-w-[180px]">
           <div className="flex justify-between text-xs font-bold text-indigo-700 mb-1">
             <span>Lessons Mastered</span>
             <span className="font-mono-num">{masteredCount} / {totalLessons} ({pct}%)</span>
@@ -89,7 +89,7 @@ export default function LearningHub({ completedLessons = [], onCompleteLesson })
 
       {selectedLesson && (
         <div onClick={() => setSelectedLesson(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 relative">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 relative">
             <button onClick={() => setSelectedLesson(null)} className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
             <div className="text-center mb-4 mt-2">
               <div className={`text-5xl mb-3 bg-gradient-to-br ${selectedLesson.gradient} p-4 rounded-full inline-block shadow`}>{selectedLesson.emoji}</div>

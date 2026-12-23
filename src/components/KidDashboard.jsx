@@ -77,49 +77,66 @@ export default function KidDashboard({
 
   return (
     <div className="min-h-screen bg-[#FFFDF9] pb-16">
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <div className="max-w-5xl mx-auto px-3 py-4 sm:px-4 sm:py-8 space-y-4 sm:space-y-6">
         {/* Header Card */}
-        <div className={`bg-gradient-to-r ${themeClasses} text-white rounded-3xl p-6 shadow-md`}>
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setShowAvatarModal(true)} title="Change Avatar" className="text-4xl bg-white/20 hover:bg-white/30 w-14 h-14 rounded-2xl flex items-center justify-center transition">
+        <div className={`bg-gradient-to-r ${themeClasses} text-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-md space-y-3.5`}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <button
+                onClick={() => setShowAvatarModal(true)}
+                title="Change Avatar"
+                className="text-3xl sm:text-4xl bg-white/20 hover:bg-white/30 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center shrink-0 transition"
+              >
                 {member.avatar}
               </button>
-              <div>
-                <p className="text-white/80 text-xs font-semibold uppercase tracking-wider">Kid Dashboard · Age {member.age} · Code {member.kidCode}</p>
-                <h1 className="text-2xl font-extrabold">Hi, {member.name}!</h1>
+              <div className="min-w-0">
+                <p className="text-white/80 text-[10px] sm:text-xs font-semibold uppercase tracking-wide truncate">
+                  Age {member.age} · Code {member.kidCode}
+                </p>
+                <h1 className="text-xl sm:text-2xl font-extrabold leading-tight truncate">Hi, {member.name}!</h1>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  setProfName(member.name);
-                  setProfAge(String(member.age));
-                  setShowProfileModal(true);
-                }}
-                className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold flex items-center gap-1.5 transition"
-              >
-                <UserPen className="w-4 h-4" /> Edit Profile
-              </button>
-              <button onClick={() => setShowThemeModal(true)} className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold flex items-center gap-1.5 transition">
-                <Palette className="w-4 h-4" /> Theme
-              </button>
-              <button onClick={() => setShowCashOutModal(true)} className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold flex items-center gap-1.5 transition">
-                <Wallet className="w-4 h-4" /> Spend / Cash Out
-              </button>
-              <div className="text-right ml-2">
-                <p className="text-white/80 text-[11px]">Spending Wallet</p>
-                <p className="text-2xl font-extrabold font-mono-num">{fmt(member.balance)}</p>
-              </div>
+            <div className="text-right shrink-0">
+              <p className="text-white/80 text-[10px] sm:text-[11px] font-medium">Wallet</p>
+              <p className="text-xl sm:text-2xl font-extrabold font-mono-num leading-tight">{fmt(member.balance)}</p>
             </div>
           </div>
 
-          <div className="bg-white/15 rounded-2xl p-4">
-            <div className="flex justify-between text-xs font-semibold mb-1.5">
-              <span>${member.monthlyTarget}/Month Allowance Goal</span>
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-2">
+            <button
+              onClick={() => {
+                setProfName(member.name);
+                setProfAge(String(member.age));
+                setShowProfileModal(true);
+              }}
+              className="px-2.5 sm:px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 active:scale-[0.98] text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap min-h-[38px] transition"
+            >
+              <UserPen className="w-3.5 h-3.5 shrink-0" />
+              <span>Profile</span>
+            </button>
+            <button
+              onClick={() => setShowThemeModal(true)}
+              className="px-2.5 sm:px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 active:scale-[0.98] text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap min-h-[38px] transition"
+            >
+              <Palette className="w-3.5 h-3.5 shrink-0" />
+              <span>Theme</span>
+            </button>
+            <button
+              onClick={() => setShowCashOutModal(true)}
+              className="px-2.5 sm:px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 active:scale-[0.98] text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap min-h-[38px] transition"
+            >
+              <Wallet className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">Cash Out</span>
+              <span className="hidden sm:inline">Spend / Cash Out</span>
+            </button>
+          </div>
+
+          <div className="bg-white/15 rounded-2xl p-3 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold mb-1.5">
+              <span>${member.monthlyTarget}/Month Goal</span>
               <span className="font-mono-num">{fmt(member.monthlyEarned)} / {fmt(member.monthlyTarget)} ({pacingPct}%)</span>
             </div>
-            <div className="w-full h-3 bg-black/20 rounded-full overflow-hidden">
+            <div className="w-full h-2.5 sm:h-3 bg-black/20 rounded-full overflow-hidden">
               <div className="h-full bg-amber-300 rounded-full transition-all" style={{ width: `${pacingPct}%` }} />
             </div>
           </div>
@@ -133,30 +150,33 @@ export default function KidDashboard({
         )}
 
         {/* Sub-Navigation: Earn / Grow / Learn */}
-        <div className="flex gap-2 bg-white border border-slate-200 p-1.5 rounded-2xl shadow-sm">
-          <button onClick={() => setTab('earn')} className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${tab === 'earn' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
-            <Sparkles className="w-4 h-4" /> Earn
+        <div className="grid grid-cols-3 gap-1.5 bg-white border border-slate-200 p-1.5 rounded-2xl shadow-sm">
+          <button onClick={() => setTab('earn')} className={`py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[42px] transition ${tab === 'earn' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span>Earn</span>
           </button>
-          <button onClick={() => setTab('grow')} className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${tab === 'grow' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
-            <TrendingUp className="w-4 h-4" /> Grow (Vault)
+          <button onClick={() => setTab('grow')} className={`py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[42px] transition ${tab === 'grow' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <TrendingUp className="w-4 h-4 shrink-0" />
+            <span>Grow<span className="hidden sm:inline"> (Vault)</span></span>
           </button>
-          <button onClick={() => setTab('learn')} className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${tab === 'learn' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>
-            <GraduationCap className="w-4 h-4" /> Learn
+          <button onClick={() => setTab('learn')} className={`py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[42px] transition ${tab === 'learn' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <GraduationCap className="w-4 h-4 shrink-0" />
+            <span>Learn</span>
           </button>
         </div>
 
         {/* EARN TAB */}
         {tab === 'earn' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="bg-amber-200/70 p-2 rounded-xl text-amber-800 shrink-0"><Lightbulb className="w-5 h-5" /></div>
-                <div>
-                  <div className="text-xs font-bold text-amber-800 uppercase tracking-wider">Tip of the Day</div>
-                  <p className="text-sm font-medium text-slate-800 mt-0.5">{dailyTip}</p>
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
+              <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
+                <div className="bg-amber-200/70 p-2 rounded-xl text-amber-800 shrink-0"><Lightbulb className="w-4 h-4 sm:w-5 sm:h-5" /></div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-amber-800 uppercase tracking-wider">Tip of the Day</div>
+                  <p className="text-xs sm:text-sm font-medium text-slate-800 mt-0.5 leading-snug">{dailyTip}</p>
                 </div>
               </div>
-              <button onClick={() => setTipIdx((i) => (i + 1) % MONEY_TIPS.length)} className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-200/60 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+              <button onClick={() => setTipIdx((i) => (i + 1) % MONEY_TIPS.length)} className="self-end sm:self-start shrink-0 px-3 py-1.5 rounded-lg bg-amber-200/70 hover:bg-amber-200 text-amber-900 text-xs font-bold whitespace-nowrap transition">
                 Next Tip →
               </button>
             </div>
@@ -165,7 +185,7 @@ export default function KidDashboard({
               <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4">
                 <div className="text-xs font-bold text-orange-700 uppercase mb-2">Pending Cash Out Requests</div>
                 {myPendingCash.map((r) => (
-                  <div key={r.id} className="flex items-center justify-between text-sm font-medium text-slate-800 py-1 gap-2">
+                  <div key={r.id} className="flex flex-wrap items-center justify-between text-xs sm:text-sm font-medium text-slate-800 py-1.5 gap-2">
                     <span>{r.reason} (waiting for parent)</span>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="font-mono-num text-orange-700">-{fmt(r.amount)}</span>
@@ -180,10 +200,10 @@ export default function KidDashboard({
 
             <section>
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-lg font-extrabold text-slate-900">🐷 Piggy Bank Savings Goals</h2>
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">🐷 Savings Goals</h2>
                 <button
                   onClick={() => { setNewGoalTitle(''); setNewGoalTarget('20'); setNewGoalEmoji('🎯'); setShowNewGoalModal(true); }}
-                  className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition"
+                  className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold whitespace-nowrap shrink-0 transition"
                 >
                   + New Goal
                 </button>
@@ -225,12 +245,13 @@ export default function KidDashboard({
             {!vacationMode && (
               <section>
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-lg font-extrabold text-slate-900">✅ My Chores</h2>
+                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">✅ My Chores</h2>
                   <button
                     onClick={() => { setSugTitle(''); setSugReward('0.75'); setSugFreq('Weekly'); setSugNote(''); setShowSuggestModal(true); }}
-                    className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition"
+                    className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold whitespace-nowrap shrink-0 transition"
                   >
-                    + Suggest a Chore
+                    <span className="sm:hidden">+ Suggest</span>
+                    <span className="hidden sm:inline">+ Suggest a Chore</span>
                   </button>
                 </div>
                 {myChores.length === 0 ? (
@@ -242,9 +263,9 @@ export default function KidDashboard({
                     {myChores.map((c) => (
                       <div key={c.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
                         <div>
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-[11px] font-semibold text-slate-500">{c.tier} · {c.frequency}</span>
-                            <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                            <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500">{c.frequency}</span>
+                            <div className="flex flex-wrap items-center gap-1">
                               {c.frequency === 'Weekly' && c.weeklyLimit > 1 && (
                                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">
                                   {c.weeklyDone || 0}/{c.weeklyLimit} this wk
@@ -269,7 +290,7 @@ export default function KidDashboard({
                         <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                           <span className="font-extrabold font-mono-num text-emerald-600">{c.reward > 0 ? `+${fmt(c.reward)}` : 'Citizen Habit'}</span>
                           {(c.status === 'open' || c.status === 'rejected') && (
-                            <button onClick={() => onCompleteChore(c.id)} className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                            <button onClick={() => onCompleteChore(c.id)} className="px-4 py-2 min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold whitespace-nowrap transition">
                               {c.photoRequired ? '📸 Photo & Done' : 'Mark Done'}
                             </button>
                           )}
@@ -284,7 +305,7 @@ export default function KidDashboard({
                     <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">💡 My Chore Suggestions</div>
                     <div className="space-y-2">
                       {mySuggestions.map((s) => (
-                        <div key={s.id} className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 text-xs">
+                        <div key={s.id} className="flex flex-wrap items-start justify-between gap-2 p-3 rounded-xl bg-slate-50 text-xs">
                           <div>
                             <div className="font-bold text-slate-900">{s.title} · <span className="font-mono-num text-emerald-700">{fmt(s.suggestedReward)}</span> ({s.frequency})</div>
                             {s.note && <div className="text-slate-500 mt-0.5">&ldquo;{s.note}&rdquo;</div>}
@@ -412,7 +433,7 @@ export default function KidDashboard({
       {/* Edit Profile Modal */}
       {showProfileModal && (
         <div onClick={() => setShowProfileModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-extrabold text-slate-900">Edit Profile</h3>
               <button onClick={() => setShowProfileModal(false)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
@@ -486,7 +507,7 @@ export default function KidDashboard({
       {/* Theme Picker Modal */}
       {showThemeModal && (
         <div onClick={() => setShowThemeModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full max-h-[80vh] overflow-y-auto p-6">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-extrabold">Pick a Theme 🎨</h3>
               <button onClick={() => setShowThemeModal(false)} className="text-slate-400 font-bold">✕</button>
@@ -505,14 +526,14 @@ export default function KidDashboard({
       {/* Avatar Picker Modal */}
       {showAvatarModal && (
         <div onClick={() => setShowAvatarModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full max-h-[80vh] overflow-y-auto p-6">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-extrabold">Pick an Avatar</h3>
               <button onClick={() => setShowAvatarModal(false)} className="text-slate-400 font-bold">✕</button>
             </div>
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
               {AVATAR_OPTIONS.map((avi) => (
-                <button key={avi} onClick={() => { onUpdateProfileStyle(member.id, { avatar: avi }); setShowAvatarModal(false); }} className={`text-2xl p-2 rounded-xl hover:bg-slate-100 ${member.avatar === avi ? 'bg-indigo-100 ring-2 ring-indigo-500' : ''}`}>
+                <button key={avi} onClick={() => { onUpdateProfileStyle(member.id, { avatar: avi }); setShowAvatarModal(false); }} className={`text-2xl p-2 min-h-[44px] rounded-xl hover:bg-slate-100 flex items-center justify-center ${member.avatar === avi ? 'bg-indigo-100 ring-2 ring-indigo-500' : ''}`}>
                   {avi}
                 </button>
               ))}
@@ -524,8 +545,8 @@ export default function KidDashboard({
       {/* New Goal Modal */}
       {showNewGoalModal && (
         <div onClick={() => setShowNewGoalModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
-            <h3 className="text-lg font-extrabold mb-3">Create a Savings Goal 🎯</h3>
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-extrabold">Create a Savings Goal 🎯</h3><button onClick={() => setShowNewGoalModal(false)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button></div>
             <div className="grid grid-cols-4 gap-2 mb-3">
               <input value={newGoalEmoji} onChange={(e) => setNewGoalEmoji(e.target.value)} type="text" maxLength={2} className="border border-slate-300 rounded-xl px-3 py-2 text-center text-lg" />
               <input value={newGoalTitle} onChange={(e) => setNewGoalTitle(e.target.value)} type="text" placeholder="What are you saving for?" className="col-span-3 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
@@ -548,8 +569,8 @@ export default function KidDashboard({
       {/* Cash Out Modal */}
       {showCashOutModal && (
         <div onClick={() => setShowCashOutModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
-            <h3 className="text-lg font-extrabold mb-1">Request Cash Out 💸</h3>
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-extrabold">Request Cash Out 💸</h3><button onClick={() => setShowCashOutModal(false)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button></div>
             <p className="text-xs text-slate-500 mb-4">Available: {fmt(member.balance)}</p>
             <input value={cashReason} onChange={(e) => setCashReason(e.target.value)} type="text" placeholder="I want to buy... (e.g. Ice Cream)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-3" />
             <input value={cashAmt} onChange={(e) => setCashAmt(e.target.value)} type="number" step="0.25" placeholder="Amount ($)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
@@ -563,8 +584,8 @@ export default function KidDashboard({
       {/* Vault Transfer Modal */}
       {vaultModal && (
         <div onClick={() => setVaultModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
-            <h3 className="text-lg font-extrabold mb-1">{vaultModal === 'deposit' ? 'Add to Vault 🔒' : 'Withdraw from Vault 💸'}</h3>
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-extrabold">{vaultModal === 'deposit' ? 'Add to Vault 🔒' : 'Withdraw from Vault 💸'}</h3><button onClick={() => setVaultModal(null)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button></div>
             <p className="text-xs text-slate-500 mb-3">Available: {vaultModal === 'deposit' ? fmt(member.balance) : fmt(member.savings)}</p>
             <div className="flex gap-1.5 mb-3">
               {['0.50', '1.00', '2.00', '5.00'].map((amt) => (
@@ -584,8 +605,8 @@ export default function KidDashboard({
       {/* Invest Modal */}
       {investPlan && (
         <div onClick={() => setInvestPlan(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
-            <h3 className="text-lg font-extrabold mb-1">Invest in {investPlan.title}</h3>
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-extrabold">Invest in {investPlan.title}</h3><button onClick={() => setInvestPlan(null)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button></div>
             <p className="text-xs text-slate-500 mb-4">{investPlan.rate}% return in {investPlan.durationDays} days · Min {fmt(investPlan.minAmount)}</p>
             <input value={investAmt} onChange={(e) => setInvestAmt(e.target.value)} type="number" step="0.25" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
             <button onClick={() => { onInvest(member.id, investPlan, parseFloat(investAmt)); setInvestPlan(null); }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm">
@@ -598,8 +619,8 @@ export default function KidDashboard({
       {/* Suggest a Chore Modal */}
       {showSuggestModal && (
         <div onClick={() => setShowSuggestModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6">
-            <h3 className="text-lg font-extrabold mb-1">Suggest a New Chore 💡</h3>
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-extrabold">Suggest a New Chore 💡</h3><button onClick={() => setShowSuggestModal(false)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button></div>
             <p className="text-xs text-slate-500 mb-4">Pitch a chore idea to your parents—they can approve it or reply with a comment.</p>
             <input value={sugTitle} onChange={(e) => setSugTitle(e.target.value)} type="text" placeholder="Chore name (e.g. Organize shoe rack)" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm mb-3" />
             <div className="grid grid-cols-2 gap-2 mb-3">

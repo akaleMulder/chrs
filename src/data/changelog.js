@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '2.8.2',
+    date: '2026-12-23',
+    changes: [
+      'Mobile QA pass for Pixel 10 / Chrome in Kid Mode: restructured the header card with a clean 3-button row (Profile, Theme, Cash Out) and tightened mobile padding/margins.',
+      'Fixed Earn / Grow / Learn tab sizing, Tip of the Day wrapping, and chore card badge overflow on narrow screens.',
+      'Added visible close (X) buttons, keyboard-safe scrolling, and larger tap targets (44px avatar grid, 38-42px buttons) across Kid Dashboard modals and Learning Hub.',
+    ],
+  },
+  {
     version: '2.8.1',
     date: '2026-12-23',
     changes: [

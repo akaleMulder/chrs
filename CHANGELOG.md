@@ -1,3 +1,8 @@
+## v2.8.2 (2026-12-23)
+- Mobile QA pass for Pixel 10 / Chrome in Kid Mode: restructured the header card with a clean 3-button row (**Profile**, **Theme**, **Cash Out**) and tightened mobile padding/margins.
+- Fixed **Earn / Grow / Learn** tab bar sizing, **Tip of the Day** wrapping, and chore card badge overflow on narrow phone screens.
+- Added visible close (`✕`) buttons, keyboard-safe modal scrolling, and kid-friendly tap targets across Kid Dashboard modals and Learning Hub.
+
 ## v2.8.1 (2026-12-23)
 - Hid **Switch Profile**, **Parent Hub**, **Super Admin**, and **Share with Kids** controls from the top bar when in Kid/Teen mode (brand logo is non-clickable in kid mode too).
 - Added a subtle PIN-protected **Parent Login** link in the footer so parents can still return to Parent Hub from a kid's device.
