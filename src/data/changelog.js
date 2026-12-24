@@ -1,5 +1,15 @@
 export const CHANGELOG = [
   {
+    version: '3.9.0',
+    date: '2026-12-24',
+    changes: [
+      'Added a dedicated 15-Question Money Quiz tab in the kid view (3 answer options per question, progress bar, instant explanations, missed-question review, and Retake option).',
+      'Notifies parents automatically when a child completes the 15-question quiz (badge on Learning tab, dismissible alert on Budget & Overview and Learning, plus ledger entry).',
+      'Upgraded the kid hero balance card to prominently display Total Money alongside Wallet, The Vault, Goals, and Deposits (CDs).',
+      'Fixed phone Night Mode background staying light by overriding bg-[#FFFDF9], toggling chrs-dark on both <html> and <body>, and giving the Tip of the Day banner an explicit dark gradient.',
+    ],
+  },
+  {
     version: '3.8.0',
     date: '2026-12-24',
     changes: [

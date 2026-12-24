@@ -532,8 +532,12 @@ export default function App() {
   const isDark = darkMode || isTeenDark;
   useEffect(() => {
     saveDarkMode(darkMode);
+    document.documentElement.classList.toggle('chrs-dark', darkMode);
     document.body.classList.toggle('chrs-dark', darkMode);
-    return () => document.body.classList.remove('chrs-dark');
+    return () => {
+      document.documentElement.classList.remove('chrs-dark');
+      document.body.classList.remove('chrs-dark');
+    };
   }, [darkMode]);
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
@@ -763,6 +767,42 @@ export default function App() {
                   fire();
                   toast(`Mastered "${lessonTitle}"!`, 'emerald');
                 }
+              }}
+              onCompleteFullQuiz={(memberId, score, total) => {
+                const m = state.members.find((x) => x.id === memberId);
+                if (!m) return;
+                const pct = Math.round((score / Math.max(1, total)) * 100);
+                const nowStr = new Date().toLocaleDateString();
+                setState((prev) => ({
+                  ...prev,
+                  members: prev.members.map((x) =>
+                    x.id === memberId
+                      ? {
+                          ...x,
+                          fullQuiz: {
+                            score,
+                            total,
+                            pct,
+                            completedAt: nowStr,
+                            unseenByParent: true,
+                          },
+                        }
+                      : x
+                  ),
+                  transactions: [
+                    {
+                      id: `t-${Date.now()}`,
+                      memberId,
+                      type: 'quiz_completed',
+                      amount: 0,
+                      note: `Completed ${total}-Question Money Quiz: ${score}/${total} (${pct}%)`,
+                      date: 'Just now',
+                    },
+                    ...prev.transactions,
+                  ],
+                }));
+                fire();
+                toast(`Quiz complete! ${score}/${total} (${pct}%) — parent notified!`, 'emerald');
               }}
               onQuizAttempt={(memberId, lessonId, isCorrect) => {
                 if (isCorrect) return; // handled by onCompleteLesson
@@ -1111,6 +1151,16 @@ export default function App() {
             }}
             onVaultTransfer={handleVaultTransfer}
             onInvest={handleInvest}
+            onDismissQuizNotice={(memberId) => {
+              setState((prev) => ({
+                ...prev,
+                members: prev.members.map((m) =>
+                  m.id === memberId && m.fullQuiz
+                    ? { ...m, fullQuiz: { ...m.fullQuiz, unseenByParent: false } }
+                    : m
+                ),
+              }));
+            }}
             onUpdatePlan={(id, updates) => {
               setState((prev) => ({
                 ...prev,

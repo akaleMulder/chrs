@@ -152,6 +152,7 @@ export default function ParentHub({
   onDeletePlan,
   onVaultTransfer,
   onInvest,
+  onDismissQuizNotice,
   onMatureInvestment,
   onBreakInvestment,
   onToggleVacationMode,
@@ -392,12 +393,13 @@ export default function ParentHub({
 
   const totalLearningArticles = LEARNING_GROUPS.reduce((sum, g) => sum + g.items.length, 0);
 
+  const unseenQuizMembers = state.members.filter((m) => m.fullQuiz?.unseenByParent);
   const tabs = [
     { id: 'overview', label: 'Budget & Overview' },
     { id: 'approvals', label: `Approvals (${totalApprovalsCount})` },
     { id: 'chores', label: `Chores & Assign (${state.chores.length})` },
     { id: 'bank', label: 'Bank & Interest' },
-    { id: 'learning', label: 'Learning' },
+    { id: 'learning', label: unseenQuizMembers.length > 0 ? `Learning (${unseenQuizMembers.length})` : 'Learning' },
     { id: 'kids', label: 'Family & Settings' },
   ];
 
@@ -486,6 +488,25 @@ export default function ParentHub({
       </div>
 
       {tab === 'overview' && (
+        <div className="space-y-4">
+          {unseenQuizMembers.length > 0 && (
+            <div className="space-y-2">
+              {unseenQuizMembers.map((m) => (
+                <div key={`qn-${m.id}`} className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="text-emerald-800">
+                    <strong>🎉 {m.avatar} {m.name} completed the {m.fullQuiz.total}-Question Money Quiz!</strong>{' '}
+                    Score: <strong className="font-mono-num">{m.fullQuiz.score}/{m.fullQuiz.total} ({m.fullQuiz.pct}%)</strong> · {m.fullQuiz.completedAt}
+                  </div>
+                  <button
+                    onClick={() => onDismissQuizNotice?.(m.id)}
+                    className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  >
+                    Got it
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {state.members.map((m) => {
             const pct = Math.min(100, Math.round((m.monthlyEarned / m.monthlyTarget) * 100));
@@ -580,6 +601,7 @@ export default function ParentHub({
               </div>
             );
           })}
+        </div>
         </div>
       )}
 
@@ -1752,6 +1774,21 @@ export default function ParentHub({
                     <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                       <div className="h-full bg-gradient-to-r from-emerald-500 to-indigo-600 rounded-full transition-all" style={{ width: `${pct}%` }} />
                     </div>
+                    {m.fullQuiz && (
+                      <div className={`mt-2.5 px-2.5 py-1.5 rounded-xl border text-[11px] flex flex-wrap items-center justify-between gap-2 ${m.fullQuiz.unseenByParent ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>
+                        <span>
+                          🧠 15-Q Quiz: <strong className="font-mono-num">{m.fullQuiz.score}/{m.fullQuiz.total} ({m.fullQuiz.pct}%)</strong> · {m.fullQuiz.completedAt}
+                        </span>
+                        {m.fullQuiz.unseenByParent && (
+                          <button
+                            onClick={() => onDismissQuizNotice?.(m.id)}
+                            className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white font-bold"
+                          >
+                            Mark Seen
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Palette, Wallet, Sparkles, TrendingUp, GraduationCap, Lightbulb, Vault, ArrowLeftRight, UserPen } from 'lucide-react';
+import { Palette, Wallet, Sparkles, TrendingUp, GraduationCap, Lightbulb, Vault, ArrowLeftRight, UserPen, Brain } from 'lucide-react';
 import { MONEY_TIPS, AVATAR_OPTIONS, THEME_OPTIONS } from '../data/learningContent';
 import { fmt } from '../utils/qr';
 import LearningHub from './LearningHub';
+import MoneyQuiz from './MoneyQuiz';
 import Select from './Select';
 
 const STATUS_BADGE = {
@@ -45,6 +46,7 @@ export default function KidDashboard({
   onUpdateProfileStyle,
   onCompleteLesson,
   onQuizAttempt,
+  onCompleteFullQuiz,
 }) {
   const [tab, setTab] = useState('earn');
   const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * MONEY_TIPS.length));
@@ -82,6 +84,9 @@ export default function KidDashboard({
   const myGoalReqs = goalRequests.filter((r) => r.memberId === member.id);
   const myTx = transactions.filter((t) => t.memberId === member.id).slice(0, 8);
   const myInvestments = investments.filter((i) => i.kidId === member.id && i.status === 'active');
+  const goalsTotal = (member.goals || []).reduce((s, g) => s + (Number(g.saved) || 0), 0);
+  const activeCdTotal = myInvestments.reduce((s, inv) => s + (Number(inv.principal) || 0), 0);
+  const totalMoney = +((Number(member.balance) || 0) + (Number(member.savings) || 0) + goalsTotal + activeCdTotal).toFixed(2);
   const myPendingCash = payoutRequests.filter((r) => r.memberId === member.id && r.status === 'pending');
   const pacingPct = Math.min(100, Math.round((member.monthlyEarned / member.monthlyTarget) * 100));
   const themeClasses = member.theme || THEME_OPTIONS[0].classes;
@@ -108,8 +113,27 @@ export default function KidDashboard({
               </div>
             </div>
             <div className="text-right shrink-0">
-              <p className="text-white/80 text-[10px] sm:text-[11px] font-medium">Wallet</p>
-              <p className="text-xl sm:text-2xl font-extrabold font-mono-num leading-tight">{fmt(member.balance)}</p>
+              <p className="text-white/80 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide">Total Money</p>
+              <p className="text-2xl sm:text-3xl font-extrabold font-mono-num leading-tight">{fmt(totalMoney)}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="bg-white/15 rounded-xl px-3 py-2">
+              <p className="text-white/75 text-[10px] font-semibold uppercase tracking-wide">Wallet</p>
+              <p className="text-sm sm:text-base font-extrabold font-mono-num">{fmt(member.balance)}</p>
+            </div>
+            <div className="bg-white/15 rounded-xl px-3 py-2">
+              <p className="text-white/75 text-[10px] font-semibold uppercase tracking-wide">The Vault</p>
+              <p className="text-sm sm:text-base font-extrabold font-mono-num">{fmt(member.savings)}</p>
+            </div>
+            <div className="bg-white/15 rounded-xl px-3 py-2">
+              <p className="text-white/75 text-[10px] font-semibold uppercase tracking-wide">Goals</p>
+              <p className="text-sm sm:text-base font-extrabold font-mono-num">{fmt(goalsTotal)}</p>
+            </div>
+            <div className="bg-white/15 rounded-xl px-3 py-2">
+              <p className="text-white/75 text-[10px] font-semibold uppercase tracking-wide">Deposits (CDs)</p>
+              <p className="text-sm sm:text-base font-extrabold font-mono-num">{fmt(activeCdTotal)}</p>
             </div>
           </div>
 
@@ -160,26 +184,30 @@ export default function KidDashboard({
           </div>
         )}
 
-        {/* Sub-Navigation: Earn / Grow / Learn */}
-        <div className="grid grid-cols-3 gap-1.5 bg-white border border-slate-200 p-1.5 rounded-2xl shadow-sm">
-          <button onClick={() => setTab('earn')} className={`py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[42px] transition ${tab === 'earn' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
-            <Sparkles className="w-4 h-4 shrink-0" />
+        {/* Sub-Navigation: Earn / Grow / Learn / Quiz */}
+        <div className="grid grid-cols-4 gap-1 bg-white border border-slate-200 p-1.5 rounded-2xl shadow-sm">
+          <button onClick={() => setTab('earn')} className={`py-2.5 px-1.5 rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 whitespace-nowrap min-h-[42px] transition ${tab === 'earn' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>Earn</span>
           </button>
-          <button onClick={() => setTab('grow')} className={`py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[42px] transition ${tab === 'grow' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
-            <TrendingUp className="w-4 h-4 shrink-0" />
-            <span>Grow<span className="hidden sm:inline"> (Vault)</span></span>
+          <button onClick={() => setTab('grow')} className={`py-2.5 px-1.5 rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 whitespace-nowrap min-h-[42px] transition ${tab === 'grow' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span>Grow</span>
           </button>
-          <button onClick={() => setTab('learn')} className={`py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[42px] transition ${tab === 'learn' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
-            <GraduationCap className="w-4 h-4 shrink-0" />
+          <button onClick={() => setTab('learn')} className={`py-2.5 px-1.5 rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 whitespace-nowrap min-h-[42px] transition ${tab === 'learn' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>Learn</span>
+          </button>
+          <button onClick={() => setTab('quiz')} className={`py-2.5 px-1.5 rounded-xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 whitespace-nowrap min-h-[42px] transition ${tab === 'quiz' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>
+            <Brain className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span>Quiz</span>
           </button>
         </div>
 
         {/* EARN TAB */}
         {tab === 'earn' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
+            <div className="chrs-tip-banner bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
               <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
                 <div className="bg-amber-200/70 p-2 rounded-xl text-amber-800 shrink-0"><Lightbulb className="w-4 h-4 sm:w-5 sm:h-5" /></div>
                 <div className="min-w-0">
@@ -496,6 +524,14 @@ export default function KidDashboard({
             completedLessons={member.completedLessons || []}
             onCompleteLesson={(lessonId, lessonTitle) => onCompleteLesson(member.id, lessonId, lessonTitle)}
             onQuizAttempt={(lessonId, isCorrect) => onQuizAttempt?.(member.id, lessonId, isCorrect)}
+          />
+        )}
+
+        {/* QUIZ TAB */}
+        {tab === 'quiz' && (
+          <MoneyQuiz
+            lastQuiz={member.fullQuiz || null}
+            onCompleteFullQuiz={(score, total) => onCompleteFullQuiz?.(member.id, score, total)}
           />
         )}
       </div>

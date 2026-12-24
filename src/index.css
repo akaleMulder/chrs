@@ -12,10 +12,21 @@ body {
 }
 
 /* Playful Night Mode (toggled via TopBar Sun/Moon switch) */
+html.chrs-dark,
+body.chrs-dark,
 .chrs-dark {
   color-scheme: dark;
   background-color: #0b1120 !important;
   color: #f1f5f9 !important;
+}
+
+.chrs-dark .bg-\[\#FFFDF9\] {
+  background-color: #0b1120 !important;
+}
+
+.chrs-dark .chrs-tip-banner {
+  background: linear-gradient(135deg, #2d1603 0%, #3b1406 100%) !important;
+  border-color: #b45309 !important;
 }
 
 .chrs-dark .bg-white,

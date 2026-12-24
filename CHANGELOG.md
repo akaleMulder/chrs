@@ -1,3 +1,9 @@
+## v3.9.0 (2026-12-24)
+- **Dedicated 15-Question Money Quiz:** New **Quiz** tab on the kid view with 15 questions (3 options each — added a 3rd option to Q7), instant feedback, missed-question review, and Retake button.
+- **Parent quiz completion notification:** Shows an unread badge on **Parent Hub → Learning**, a dismissible **Quiz Completed** card on **Budget & Overview** and **Learning**, and logs a ledger entry.
+- **Kid Total Money card:** Hero header now shows **Total Money** (`Wallet + The Vault + Goals + Deposits`) with all four buckets visible right on the main screen.
+- **Phone Night Mode fix:** Fixed the light cream `bg-[#FFFDF9]` background on kid view, applied `chrs-dark` to both `<html>` and `<body>`, and styled `.chrs-tip-banner` with an explicit dark gradient.
+
 ## v3.8.0 (2026-12-24)
 - Fixed **Night Mode for kids in Chrome**: added `color-scheme: dark` for native controls/scrollbars plus overrides for the Money Tip gradient (`from-amber-50 to-orange-50`), `bg-amber-200/70`, `bg-blue-50`, `bg-sky-100`, `bg-purple-50/100`, `border-blue-100`, `border-emerald-100`, and brighter emerald/indigo/rose/orange text accents.
 - Added **Deposit to Vault or Open CD for Child** inside **Parent Hub → Banking & Interest** so parents can move funds into The Vault or open a CD (from Wallet, Vault, or Goal) without switching profiles.

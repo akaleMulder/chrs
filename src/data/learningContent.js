@@ -194,7 +194,7 @@ Even cooler: **Compound Interest** means next week you earn interest on your ori
         challenge: 'Look at your Ledger History on the Earn tab—that is just like a real bank statement!',
         quiz: {
           question: 'Do ATMs print brand-new money out of thin air whenever you press a button?',
-          options: ['Yes, unlimited free cash!', 'No, they only give out money already in your bank account'],
+          options: ['Yes, unlimited free cash!', 'No, they only give out money already in your bank account', 'Only on weekends if you press the button twice'],
           answerIdx: 1,
           explanation: 'An ATM is just a doorway to the money you already earned and saved in your bank.',
         },
