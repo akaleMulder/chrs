@@ -13,6 +13,7 @@ body {
 
 /* Playful Night Mode (toggled via TopBar Sun/Moon switch) */
 .chrs-dark {
+  color-scheme: dark;
   background-color: #0b1120 !important;
   color: #f1f5f9 !important;
 }
@@ -78,6 +79,41 @@ body {
   background-color: #7c2d12 !important;
 }
 
+.chrs-dark .bg-blue-50 {
+  background-color: #0c2a4a !important;
+}
+
+.chrs-dark .bg-sky-100 {
+  background-color: #0c4a6e !important;
+}
+
+.chrs-dark .bg-purple-50 {
+  background-color: #2e1065 !important;
+}
+
+.chrs-dark .bg-purple-100 {
+  background-color: #4c1d95 !important;
+}
+
+.chrs-dark .bg-amber-200,
+.chrs-dark .bg-amber-200\/70 {
+  background-color: rgba(146, 64, 14, 0.78) !important;
+}
+
+.chrs-dark .hover\:bg-amber-200:hover {
+  background-color: #b45309 !important;
+}
+
+.chrs-dark .from-amber-50 {
+  --tw-gradient-from: #2d1603 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(45 22 3 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+.chrs-dark .to-orange-50 {
+  --tw-gradient-to: #331004 var(--tw-gradient-to-position) !important;
+}
+
 .chrs-dark .border-slate-100,
 .chrs-dark .border-slate-200,
 .chrs-dark .border-slate-300 {
@@ -103,6 +139,14 @@ body {
 
 .chrs-dark .border-orange-200 {
   border-color: #c2410c !important;
+}
+
+.chrs-dark .border-blue-100 {
+  border-color: #1d4ed8 !important;
+}
+
+.chrs-dark .border-emerald-100 {
+  border-color: #065f46 !important;
 }
 
 .chrs-dark .text-slate-900,
@@ -139,8 +183,38 @@ body {
 }
 
 .chrs-dark .text-rose-800,
-.chrs-dark .text-rose-700 {
+.chrs-dark .text-rose-700,
+.chrs-dark .text-rose-600 {
   color: #fda4af !important;
+}
+
+.chrs-dark .text-indigo-600 {
+  color: #a5b4fc !important;
+}
+
+.chrs-dark .text-emerald-600 {
+  color: #34d399 !important;
+}
+
+.chrs-dark .text-amber-900 {
+  color: #fef3c7 !important;
+}
+
+.chrs-dark .text-orange-700 {
+  color: #fdba74 !important;
+}
+
+.chrs-dark .text-blue-800 {
+  color: #93c5fd !important;
+}
+
+.chrs-dark .text-sky-800 {
+  color: #7dd3fc !important;
+}
+
+.chrs-dark .text-purple-700,
+.chrs-dark .text-purple-800 {
+  color: #d8b4fe !important;
 }
 
 .chrs-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
@@ -150,7 +224,9 @@ body {
 
 .chrs-dark input,
 .chrs-dark textarea,
+.chrs-dark select,
 .chrs-dark button[role="combobox"] {
+  color-scheme: dark;
   background-color: #0f172a;
   color: #f1f5f9;
   border-color: #475569;

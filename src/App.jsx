@@ -268,6 +268,67 @@ export default function App() {
 
   const fire = () => confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
 
+  const handleVaultTransfer = (memberId, type, amt) => {
+    const m = state.members.find((x) => x.id === memberId);
+    if (!m || isNaN(amt) || amt <= 0) { toast('Enter a valid amount.', 'rose'); return; }
+    if (type === 'deposit' && amt > m.balance) { toast('Not enough in Spending Wallet.', 'rose'); return; }
+    if (type === 'withdraw' && amt > m.savings) { toast('Not enough in The Vault.', 'rose'); return; }
+    setState((prev) => ({
+      ...prev,
+      members: prev.members.map((x) =>
+        x.id === memberId ? { ...x, balance: +(x.balance + (type === 'deposit' ? -amt : amt)).toFixed(2), savings: +(x.savings + (type === 'deposit' ? amt : -amt)).toFixed(2) } : x
+      ),
+      transactions: [{ id: `t-${Date.now()}`, memberId, type: 'savings_transfer', amount: type === 'deposit' ? -amt : amt, note: type === 'deposit' ? 'Moved to The Vault 🔒' : 'Withdrew from The Vault 💸', date: 'Just now' }, ...prev.transactions],
+    }));
+    fire();
+    toast(type === 'deposit' ? `Saved ${fmt(amt)} in The Vault!` : `Moved ${fmt(amt)} to Wallet!`, 'emerald');
+  };
+
+  const handleInvest = (memberId, plan, amt, source = 'wallet') => {
+    const m = state.members.find((x) => x.id === memberId);
+    if (!m || !plan) return;
+    const goalId = source.startsWith('goal:') ? source.slice(5) : null;
+    const srcGoal = goalId ? (m.goals || []).find((g) => g.id === goalId) : null;
+    const avail = source === 'vault' ? (Number(m.savings) || 0) : srcGoal ? (Number(srcGoal.saved) || 0) : (Number(m.balance) || 0);
+    if (isNaN(amt) || amt < plan.minAmount || amt > avail) {
+      toast(`Enter between ${fmt(plan.minAmount)} and ${fmt(avail)}.`, 'rose');
+      return;
+    }
+    const mat = new Date();
+    mat.setDate(mat.getDate() + plan.durationDays);
+    const profit = +(amt * (plan.rate / 100)).toFixed(2);
+    const sourceLabel = source === 'vault' ? 'The Vault' : srcGoal ? `Goal: ${srcGoal.title}` : 'Wallet';
+    setState((prev) => ({
+      ...prev,
+      members: prev.members.map((x) => {
+        if (x.id !== memberId) return x;
+        if (source === 'vault') return { ...x, savings: +(x.savings - amt).toFixed(2) };
+        if (goalId) {
+          return {
+            ...x,
+            goals: (x.goals || []).map((g) => (g.id === goalId ? { ...g, saved: +(g.saved - amt).toFixed(2) } : g)),
+          };
+        }
+        return { ...x, balance: +(x.balance - amt).toFixed(2) };
+      }),
+      investments: [{
+        id: `inv-${Date.now()}`,
+        kidId: memberId,
+        planTitle: plan.title,
+        principal: amt,
+        interestAmount: profit,
+        maturityDate: mat.toLocaleDateString(),
+        maturityIso: mat.toISOString().slice(0, 10),
+        status: 'active',
+        source,
+        sourceGoalId: goalId || undefined,
+      }, ...prev.investments],
+      transactions: [{ id: `t-${Date.now()}`, memberId, type: 'investment', amount: -amt, note: `Invested in ${plan.title} (from ${sourceLabel})`, date: 'Just now' }, ...prev.transactions],
+    }));
+    fire();
+    toast(`Invested ${fmt(amt)} from ${sourceLabel} in ${plan.title}!`, 'emerald');
+  };
+
   const selectMember = (id) => {
     saveSessionMemberId(id);
     setActiveMemberId(id);
@@ -649,65 +710,8 @@ export default function App() {
                 fire();
                 toast(`Congrats! "${g.title}" claimed!`, 'emerald');
               }}
-              onVaultTransfer={(memberId, type, amt) => {
-                const m = state.members.find((x) => x.id === memberId);
-                if (!m || isNaN(amt) || amt <= 0) { toast('Enter a valid amount.', 'rose'); return; }
-                if (type === 'deposit' && amt > m.balance) { toast('Not enough in Spending Wallet.', 'rose'); return; }
-                if (type === 'withdraw' && amt > m.savings) { toast('Not enough in The Vault.', 'rose'); return; }
-                setState((prev) => ({
-                  ...prev,
-                  members: prev.members.map((x) =>
-                    x.id === memberId ? { ...x, balance: +(x.balance + (type === 'deposit' ? -amt : amt)).toFixed(2), savings: +(x.savings + (type === 'deposit' ? amt : -amt)).toFixed(2) } : x
-                  ),
-                  transactions: [{ id: `t-${Date.now()}`, memberId, type: 'savings_transfer', amount: type === 'deposit' ? -amt : amt, note: type === 'deposit' ? 'Moved to The Vault 🔒' : 'Withdrew from The Vault 💸', date: 'Just now' }, ...prev.transactions],
-                }));
-                fire();
-                toast(type === 'deposit' ? `Saved ${fmt(amt)} in The Vault!` : `Moved ${fmt(amt)} to Wallet!`, 'emerald');
-              }}
-              onInvest={(memberId, plan, amt, source = 'wallet') => {
-                const m = state.members.find((x) => x.id === memberId);
-                if (!m) return;
-                const goalId = source.startsWith('goal:') ? source.slice(5) : null;
-                const srcGoal = goalId ? (m.goals || []).find((g) => g.id === goalId) : null;
-                const avail = source === 'vault' ? (Number(m.savings) || 0) : srcGoal ? (Number(srcGoal.saved) || 0) : (Number(m.balance) || 0);
-                if (isNaN(amt) || amt < plan.minAmount || amt > avail) {
-                  toast(`Enter between ${fmt(plan.minAmount)} and ${fmt(avail)}.`, 'rose');
-                  return;
-                }
-                const mat = new Date();
-                mat.setDate(mat.getDate() + plan.durationDays);
-                const profit = +(amt * (plan.rate / 100)).toFixed(2);
-                const sourceLabel = source === 'vault' ? 'The Vault' : srcGoal ? `Goal: ${srcGoal.title}` : 'Wallet';
-                setState((prev) => ({
-                  ...prev,
-                  members: prev.members.map((x) => {
-                    if (x.id !== memberId) return x;
-                    if (source === 'vault') return { ...x, savings: +(x.savings - amt).toFixed(2) };
-                    if (goalId) {
-                      return {
-                        ...x,
-                        goals: (x.goals || []).map((g) => (g.id === goalId ? { ...g, saved: +(g.saved - amt).toFixed(2) } : g)),
-                      };
-                    }
-                    return { ...x, balance: +(x.balance - amt).toFixed(2) };
-                  }),
-                  investments: [{
-                    id: `inv-${Date.now()}`,
-                    kidId: memberId,
-                    planTitle: plan.title,
-                    principal: amt,
-                    interestAmount: profit,
-                    maturityDate: mat.toLocaleDateString(),
-                    maturityIso: mat.toISOString().slice(0, 10),
-                    status: 'active',
-                    source,
-                    sourceGoalId: goalId || undefined,
-                  }, ...prev.investments],
-                  transactions: [{ id: `t-${Date.now()}`, memberId, type: 'investment', amount: -amt, note: `Invested in ${plan.title} (from ${sourceLabel})`, date: 'Just now' }, ...prev.transactions],
-                }));
-                fire();
-                toast(`Invested ${fmt(amt)} from ${sourceLabel} in ${plan.title}!`, 'emerald');
-              }}
+              onVaultTransfer={handleVaultTransfer}
+              onInvest={handleInvest}
               onRequestCashOut={(memberId, amt, reason) => {
                 const m = state.members.find((x) => x.id === memberId);
                 if (!m || !reason.trim() || isNaN(amt) || amt <= 0 || amt > m.balance) { toast('Check amount and reason.', 'rose'); return; }
@@ -1105,6 +1109,8 @@ export default function App() {
               setState((prev) => ({ ...prev, investmentOptions: [...prev.investmentOptions, { id: `plan-${Date.now()}`, ...plan }] }));
               toast('Investment plan created!', 'emerald');
             }}
+            onVaultTransfer={handleVaultTransfer}
+            onInvest={handleInvest}
             onUpdatePlan={(id, updates) => {
               setState((prev) => ({
                 ...prev,

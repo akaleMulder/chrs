@@ -1,3 +1,8 @@
+## v3.8.0 (2026-12-24)
+- Fixed **Night Mode for kids in Chrome**: added `color-scheme: dark` for native controls/scrollbars plus overrides for the Money Tip gradient (`from-amber-50 to-orange-50`), `bg-amber-200/70`, `bg-blue-50`, `bg-sky-100`, `bg-purple-50/100`, `border-blue-100`, `border-emerald-100`, and brighter emerald/indigo/rose/orange text accents.
+- Added **Deposit to Vault or Open CD for Child** inside **Parent Hub → Banking & Interest** so parents can move funds into The Vault or open a CD (from Wallet, Vault, or Goal) without switching profiles.
+- Clarified the **This Week's Payout Preview** note so it accurately states Vault interest goes to The Vault and Goal interest compounds directly inside each Goal.
+
 ## v3.7.1 (2026-12-24)
 - Added inline **Edit** button for Investment Plans (CDs) in **Parent Hub → Banking & Interest** so you can update name, return rate, lock-in days, and minimum deposit without deleting and recreating. Active CDs keep their original locked terms.
 

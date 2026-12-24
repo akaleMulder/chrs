@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '3.8.0',
+    date: '2026-12-24',
+    changes: [
+      'Fixed Kid & Chrome Night Mode contrast: added color-scheme: dark for native controls and dark-mode overrides for from-amber-50/to-orange-50 Money Tip banner, bg-blue-50, bg-sky-100, bg-purple-50/100, bg-amber-200/70, border-blue-100, border-emerald-100, and brighter link/accent colors.',
+      'Added a Parent Hub -> Banking & Interest card to directly move a child Wallet balance to The Vault or open an Investment CD from their Wallet, Vault, or Goal.',
+      'Clarified This Week Payout Preview wording to state that Vault interest credits to The Vault while Goal interest compounds directly inside each Goal.',
+    ],
+  },
+  {
     version: '3.7.1',
     date: '2026-12-24',
     changes: [

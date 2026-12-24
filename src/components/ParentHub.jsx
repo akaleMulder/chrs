@@ -150,6 +150,8 @@ export default function ParentHub({
   onCreatePlan,
   onUpdatePlan,
   onDeletePlan,
+  onVaultTransfer,
+  onInvest,
   onMatureInvestment,
   onBreakInvestment,
   onToggleVacationMode,
@@ -222,6 +224,11 @@ export default function ParentHub({
   const [editPlanRate, setEditPlanRate] = useState('');
   const [editPlanDays, setEditPlanDays] = useState('');
   const [editPlanMin, setEditPlanMin] = useState('');
+  const [parentActKidId, setParentActKidId] = useState('');
+  const [parentActType, setParentActType] = useState('cd');
+  const [parentActPlanId, setParentActPlanId] = useState('');
+  const [parentActSource, setParentActSource] = useState('wallet');
+  const [parentActAmt, setParentActAmt] = useState('');
 
   const [newKidName, setNewKidName] = useState('');
   const [newKidAge, setNewKidAge] = useState('10');
@@ -1403,7 +1410,7 @@ export default function ParentHub({
                 </div>
               </div>
               <p className="text-[11px] text-indigo-700 mt-3">
-                Click <strong>Pay Weekly Interest Now</strong> to credit these exact amounts to each child&apos;s Vault.
+                Click <strong>Pay Weekly Interest Now</strong> to credit Vault interest to <strong>The Vault</strong> and Goal interest directly inside each <strong>Goal</strong>.
               </p>
             </div>
           </div>
@@ -1537,6 +1544,120 @@ export default function ParentHub({
                 )
               ))}
             </div>
+            {state.members.length > 0 && (
+              <div className="mb-4 p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">Deposit to Vault or Open CD for Child</h4>
+                  <p className="text-[11px] text-slate-500">Move a child&apos;s existing money directly from here — no need to switch into their profile.</p>
+                </div>
+                {(() => {
+                  const selKid = state.members.find((m) => m.id === parentActKidId) || state.members[0];
+                  const selPlan = state.investmentOptions.find((p) => p.id === parentActPlanId) || state.investmentOptions[0];
+                  const goalSources = (selKid?.goals || []).filter((g) => (Number(g.saved) || 0) > 0);
+                  const effSource = parentActType === 'vault' ? 'wallet' : parentActSource;
+                  const srcGoal = effSource.startsWith('goal:') ? (selKid?.goals || []).find((g) => g.id === effSource.slice(5)) : null;
+                  const maxAvail = effSource === 'vault'
+                    ? (Number(selKid?.savings) || 0)
+                    : srcGoal
+                      ? (Number(srcGoal.saved) || 0)
+                      : (Number(selKid?.balance) || 0);
+                  return (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Child</label>
+                          <Select
+                            value={selKid?.id || ''}
+                            onChange={(val) => { setParentActKidId(val); setParentActSource('wallet'); }}
+                            options={state.members.map((m) => ({ value: m.id, label: `${m.avatar} ${m.name}` }))}
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">Action</label>
+                          <Select
+                            value={parentActType}
+                            onChange={(val) => { setParentActType(val); if (val === 'vault') setParentActSource('wallet'); }}
+                            options={[
+                              { value: 'cd', label: 'Open Investment CD' },
+                              { value: 'vault', label: 'Move Wallet → Vault' },
+                            ]}
+                          />
+                        </div>
+                        {parentActType === 'cd' ? (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Plan</label>
+                            <Select
+                              value={selPlan?.id || ''}
+                              onChange={setParentActPlanId}
+                              options={state.investmentOptions.map((p) => ({ value: p.id, label: `${p.title} (${p.rate}% / ${p.durationDays}d)` }))}
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-700 mb-1">From</label>
+                            <div className="border border-slate-200 bg-white rounded-xl px-3 py-2 text-xs text-slate-600">
+                              Spending Wallet ({fmt(selKid?.balance || 0)})
+                            </div>
+                          </div>
+                        )}
+                        {parentActType === 'cd' && (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-slate-700 mb-1">Fund From</label>
+                            <Select
+                              value={parentActSource}
+                              onChange={setParentActSource}
+                              options={[
+                                { value: 'wallet', label: `Wallet (${fmt(selKid?.balance || 0)})` },
+                                { value: 'vault', label: `The Vault (${fmt(selKid?.savings || 0)})` },
+                                ...goalSources.map((g) => ({ value: `goal:${g.id}`, label: `Goal: ${g.title} (${fmt(g.saved)})` })),
+                              ]}
+                            />
+                          </div>
+                        )}
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                            Amount ($) <span className="font-normal text-slate-400">Max {fmt(maxAvail)}</span>
+                          </label>
+                          <input
+                            value={parentActAmt}
+                            onChange={(e) => setParentActAmt(e.target.value)}
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            placeholder={parentActType === 'cd' && selPlan ? String(selPlan.minAmount) : '10.00'}
+                            className="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-mono-num"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-slate-500">
+                          {parentActType === 'cd' && selPlan
+                            ? `Min ${fmt(selPlan.minAmount)} · Returns +${selPlan.rate}% after ${selPlan.durationDays} days to the same source.`
+                            : 'Moves cash into The Vault so it earns weekly interest (unlocked anytime).'}
+                        </span>
+                        <button
+                          onClick={() => {
+                            const amt = parseFloat(parentActAmt);
+                            if (!selKid || isNaN(amt) || amt <= 0) return;
+                            if (parentActType === 'vault') {
+                              onVaultTransfer(selKid.id, 'deposit', amt);
+                              setParentActAmt('');
+                            } else if (selPlan) {
+                              onInvest(selKid.id, selPlan, amt, parentActSource);
+                              setParentActAmt('');
+                            }
+                          }}
+                          className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                        >
+                          {parentActType === 'vault' ? 'Deposit to Vault' : 'Open CD'}
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+
             {activeInvs.length > 0 && (
               <div>
                 <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Active Kid Investments ({activeInvs.length})</h4>
