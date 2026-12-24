@@ -1,5 +1,12 @@
 export const CHANGELOG = [
   {
+    version: '3.5.1',
+    date: '2026-12-24',
+    changes: [
+      'Fixed Night Mode bug where only the header and footer turned dark: applied the chrs-dark class to both the root app container and document.body.',
+    ],
+  },
+  {
     version: '3.5.0',
     date: '2026-12-24',
     changes: [

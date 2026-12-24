@@ -466,11 +466,15 @@ export default function App() {
   const activeMember = state.members.find((m) => m.id === activeMemberId) || state.members[0];
   const isTeenDark = activeView === 'member' && activeMember?.ageGroup === 'teen';
   const isDark = darkMode || isTeenDark;
-  useEffect(() => { saveDarkMode(darkMode); }, [darkMode]);
+  useEffect(() => {
+    saveDarkMode(darkMode);
+    document.body.classList.toggle('chrs-dark', darkMode);
+    return () => document.body.classList.remove('chrs-dark');
+  }, [darkMode]);
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className={`min-h-screen flex flex-col transition-colors duration-300 ${darkMode ? 'chrs-dark' : ''} ${isDark ? 'bg-[#090D16] text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       <TopBar
         activeView={activeView}
         isDark={isDark}
