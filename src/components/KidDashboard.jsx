@@ -74,6 +74,7 @@ export default function KidDashboard({
   const [vaultAmt, setVaultAmt] = useState('');
   const [investPlan, setInvestPlan] = useState(null);
   const [investAmt, setInvestAmt] = useState('');
+  const [investSource, setInvestSource] = useState('wallet');
 
   const dailyTip = MONEY_TIPS[tipIdx % MONEY_TIPS.length];
   const myChores = chores.filter((c) => c.assignedTo === member.id);
@@ -725,18 +726,43 @@ export default function KidDashboard({
       )}
 
       {/* Invest Modal */}
-      {investPlan && (
-        <div onClick={() => setInvestPlan(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-extrabold">Invest in {investPlan.title}</h3><button onClick={() => setInvestPlan(null)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button></div>
-            <p className="text-xs text-slate-500 mb-4">{investPlan.rate}% return in {investPlan.durationDays} days · Min {fmt(investPlan.minAmount)}</p>
-            <input value={investAmt} onChange={(e) => setInvestAmt(e.target.value)} type="number" step="0.25" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
-            <button onClick={() => { onInvest(member.id, investPlan, parseFloat(investAmt)); setInvestPlan(null); }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm">
-              Invest Now 🚀
-            </button>
+      {investPlan && (() => {
+        const fundedGoals = (member.goals || []).filter((g) => (Number(g.saved) || 0) > 0);
+        const sourceGoal = investSource.startsWith('goal:') ? fundedGoals.find((g) => g.id === investSource.slice(5)) : null;
+        const maxAvail = investSource === 'vault'
+          ? (Number(member.savings) || 0)
+          : sourceGoal
+            ? (Number(sourceGoal.saved) || 0)
+            : (Number(member.balance) || 0);
+        return (
+          <div onClick={() => setInvestPlan(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-extrabold">Invest in {investPlan.title}</h3><button onClick={() => setInvestPlan(null)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button></div>
+              <p className="text-xs text-slate-500 mb-3">{investPlan.rate}% return in {investPlan.durationDays} days · Min {fmt(investPlan.minAmount)}</p>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Fund from</label>
+              <Select value={investSource} onChange={(e) => setInvestSource(e.target.value)} wrapperClassName="mb-3">
+                <option value="wallet">Spending Wallet ({fmt(member.balance)})</option>
+                <option value="vault">The Vault ({fmt(member.savings)})</option>
+                {fundedGoals.map((g) => (
+                  <option key={g.id} value={`goal:${g.id}`}>Goal: {g.emoji} {g.title} ({fmt(g.saved)})</option>
+                ))}
+              </Select>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Amount (Max {fmt(maxAvail)})</label>
+              <input value={investAmt} onChange={(e) => setInvestAmt(e.target.value)} type="number" step="0.25" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
+              <button
+                onClick={() => {
+                  onInvest(member.id, investPlan, parseFloat(investAmt), investSource);
+                  setInvestPlan(null);
+                  setInvestSource('wallet');
+                }}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-sm"
+              >
+                Invest Now 🚀
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Suggest a Chore Modal */}
       {showSuggestModal && (

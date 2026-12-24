@@ -1,5 +1,21 @@
 export const CHANGELOG = [
   {
+    version: '3.7.1',
+    date: '2026-12-24',
+    changes: [
+      'Added inline Edit button for Investment Plans (CDs) in Parent Hub -> Banking & Interest so you can update plan name, return rate, lock-in days, and minimum deposit without deleting and recreating.',
+    ],
+  },
+  {
+    version: '3.7.0',
+    date: '2026-12-24',
+    changes: [
+      'Added a Goals balance box and Total Held (Wallet + Vault + Goals + Active CDs) bar to every child card on Parent Hub -> Budget & Overview.',
+      'Enabled funding Investment CDs from Spending Wallet, The Vault, OR any Savings Goal (with principal + interest returning right back to that same goal or Vault on maturity/early withdrawal).',
+      'Fixed Supabase sync race condition by skipping background silent pulls while a local debounced push is pending.',
+    ],
+  },
+  {
     version: '3.6.0',
     date: '2026-12-24',
     changes: [

@@ -97,6 +97,9 @@ export default function App() {
       setSyncError('');
       return;
     }
+    if (silent && pushTimerRef.current) {
+      return;
+    }
     try {
       if (!silent) setSyncStatus('syncing');
       const remote = await fetchRemoteState();
@@ -661,20 +664,49 @@ export default function App() {
                 fire();
                 toast(type === 'deposit' ? `Saved ${fmt(amt)} in The Vault!` : `Moved ${fmt(amt)} to Wallet!`, 'emerald');
               }}
-              onInvest={(memberId, plan, amt) => {
+              onInvest={(memberId, plan, amt, source = 'wallet') => {
                 const m = state.members.find((x) => x.id === memberId);
-                if (!m || isNaN(amt) || amt < plan.minAmount || amt > m.balance) { toast(`Enter between ${fmt(plan.minAmount)} and ${fmt(m?.balance || 0)}.`, 'rose'); return; }
+                if (!m) return;
+                const goalId = source.startsWith('goal:') ? source.slice(5) : null;
+                const srcGoal = goalId ? (m.goals || []).find((g) => g.id === goalId) : null;
+                const avail = source === 'vault' ? (Number(m.savings) || 0) : srcGoal ? (Number(srcGoal.saved) || 0) : (Number(m.balance) || 0);
+                if (isNaN(amt) || amt < plan.minAmount || amt > avail) {
+                  toast(`Enter between ${fmt(plan.minAmount)} and ${fmt(avail)}.`, 'rose');
+                  return;
+                }
                 const mat = new Date();
                 mat.setDate(mat.getDate() + plan.durationDays);
                 const profit = +(amt * (plan.rate / 100)).toFixed(2);
+                const sourceLabel = source === 'vault' ? 'The Vault' : srcGoal ? `Goal: ${srcGoal.title}` : 'Wallet';
                 setState((prev) => ({
                   ...prev,
-                  members: prev.members.map((x) => (x.id === memberId ? { ...x, balance: +(x.balance - amt).toFixed(2) } : x)),
-                  investments: [{ id: `inv-${Date.now()}`, kidId: memberId, planTitle: plan.title, principal: amt, interestAmount: profit, maturityDate: mat.toLocaleDateString(), maturityIso: mat.toISOString().slice(0, 10), status: 'active' }, ...prev.investments],
-                  transactions: [{ id: `t-${Date.now()}`, memberId, type: 'investment', amount: -amt, note: `Invested in ${plan.title}`, date: 'Just now' }, ...prev.transactions],
+                  members: prev.members.map((x) => {
+                    if (x.id !== memberId) return x;
+                    if (source === 'vault') return { ...x, savings: +(x.savings - amt).toFixed(2) };
+                    if (goalId) {
+                      return {
+                        ...x,
+                        goals: (x.goals || []).map((g) => (g.id === goalId ? { ...g, saved: +(g.saved - amt).toFixed(2) } : g)),
+                      };
+                    }
+                    return { ...x, balance: +(x.balance - amt).toFixed(2) };
+                  }),
+                  investments: [{
+                    id: `inv-${Date.now()}`,
+                    kidId: memberId,
+                    planTitle: plan.title,
+                    principal: amt,
+                    interestAmount: profit,
+                    maturityDate: mat.toLocaleDateString(),
+                    maturityIso: mat.toISOString().slice(0, 10),
+                    status: 'active',
+                    source,
+                    sourceGoalId: goalId || undefined,
+                  }, ...prev.investments],
+                  transactions: [{ id: `t-${Date.now()}`, memberId, type: 'investment', amount: -amt, note: `Invested in ${plan.title} (from ${sourceLabel})`, date: 'Just now' }, ...prev.transactions],
                 }));
                 fire();
-                toast(`Invested ${fmt(amt)} in ${plan.title}!`, 'emerald');
+                toast(`Invested ${fmt(amt)} from ${sourceLabel} in ${plan.title}!`, 'emerald');
               }}
               onRequestCashOut={(memberId, amt, reason) => {
                 const m = state.members.find((x) => x.id === memberId);
@@ -1073,6 +1105,13 @@ export default function App() {
               setState((prev) => ({ ...prev, investmentOptions: [...prev.investmentOptions, { id: `plan-${Date.now()}`, ...plan }] }));
               toast('Investment plan created!', 'emerald');
             }}
+            onUpdatePlan={(id, updates) => {
+              setState((prev) => ({
+                ...prev,
+                investmentOptions: prev.investmentOptions.map((p) => (p.id === id ? { ...p, ...updates } : p)),
+              }));
+              toast('Investment plan updated!', 'emerald');
+            }}
             onDeletePlan={(id) => {
               setState((prev) => ({ ...prev, investmentOptions: prev.investmentOptions.filter((p) => p.id !== id) }));
             }}
@@ -1083,7 +1122,15 @@ export default function App() {
               setState((prev) => ({
                 ...prev,
                 investments: prev.investments.map((i) => (i.id === invId ? { ...i, status: 'matured' } : i)),
-                members: prev.members.map((m) => (m.id === inv.kidId ? { ...m, balance: +(m.balance + payout).toFixed(2) } : m)),
+                members: prev.members.map((m) => {
+                  if (m.id !== inv.kidId) return m;
+                  if (inv.source === 'vault') return { ...m, savings: +(m.savings + payout).toFixed(2) };
+                  if (inv.sourceGoalId && (m.goals || []).some((g) => g.id === inv.sourceGoalId)) {
+                    return { ...m, goals: m.goals.map((g) => (g.id === inv.sourceGoalId ? { ...g, saved: +(g.saved + payout).toFixed(2) } : g)) };
+                  }
+                  if (inv.sourceGoalId) return { ...m, savings: +(m.savings + payout).toFixed(2) };
+                  return { ...m, balance: +(m.balance + payout).toFixed(2) };
+                }),
                 transactions: [{ id: `t-${Date.now()}`, memberId: inv.kidId, type: 'investment', amount: payout, note: `Matured CD: ${inv.planTitle} (+${fmt(inv.interestAmount)} profit)`, date: 'Just now' }, ...prev.transactions],
               }));
               fire();
@@ -1095,10 +1142,18 @@ export default function App() {
               setState((prev) => ({
                 ...prev,
                 investments: prev.investments.map((i) => (i.id === invId ? { ...i, status: 'broken' } : i)),
-                members: prev.members.map((m) => (m.id === inv.kidId ? { ...m, balance: +(m.balance + inv.principal).toFixed(2) } : m)),
+                members: prev.members.map((m) => {
+                  if (m.id !== inv.kidId) return m;
+                  if (inv.source === 'vault') return { ...m, savings: +(m.savings + inv.principal).toFixed(2) };
+                  if (inv.sourceGoalId && (m.goals || []).some((g) => g.id === inv.sourceGoalId)) {
+                    return { ...m, goals: m.goals.map((g) => (g.id === inv.sourceGoalId ? { ...g, saved: +(g.saved + inv.principal).toFixed(2) } : g)) };
+                  }
+                  if (inv.sourceGoalId) return { ...m, savings: +(m.savings + inv.principal).toFixed(2) };
+                  return { ...m, balance: +(m.balance + inv.principal).toFixed(2) };
+                }),
                 transactions: [{ id: `t-${Date.now()}`, memberId: inv.kidId, type: 'investment', amount: inv.principal, note: `Early Withdrawal: ${inv.planTitle}`, date: 'Just now' }, ...prev.transactions],
               }));
-              toast('Investment broken (principal returned).', 'amber');
+              toast('Investment broken (principal returned to source).', 'amber');
             }}
             onToggleVacationMode={() => setState((prev) => ({ ...prev, vacationMode: !prev.vacationMode }))}
             onUpdateFamilySettings={({ familyName, parentPin }) => {

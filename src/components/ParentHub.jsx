@@ -148,6 +148,7 @@ export default function ParentHub({
   onPayInterest,
   onSetInterestRate,
   onCreatePlan,
+  onUpdatePlan,
   onDeletePlan,
   onMatureInvestment,
   onBreakInvestment,
@@ -216,6 +217,11 @@ export default function ParentHub({
   const [planRate, setPlanRate] = useState('10');
   const [planDays, setPlanDays] = useState('14');
   const [planMin, setPlanMin] = useState('5');
+  const [editingPlanId, setEditingPlanId] = useState(null);
+  const [editPlanTitle, setEditPlanTitle] = useState('');
+  const [editPlanRate, setEditPlanRate] = useState('');
+  const [editPlanDays, setEditPlanDays] = useState('');
+  const [editPlanMin, setEditPlanMin] = useState('');
 
   const [newKidName, setNewKidName] = useState('');
   const [newKidAge, setNewKidAge] = useState('10');
@@ -507,16 +513,37 @@ export default function ParentHub({
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
-                  <div className="bg-slate-50 rounded-xl p-3">
-                    <div className="text-xs text-slate-500">Spending Wallet</div>
-                    <div className="font-mono-num font-bold text-slate-900">{fmt(m.balance)}</div>
-                  </div>
-                  <div className="bg-emerald-50 rounded-xl p-3">
-                    <div className="text-xs text-emerald-700">The Vault (Savings)</div>
-                    <div className="font-mono-num font-bold text-emerald-700">{fmt(m.savings)}</div>
-                  </div>
-                </div>
+                {(() => {
+                  const goalsTotal = (m.goals || []).reduce((gs, g) => gs + (Number(g.saved) || 0), 0);
+                  const activeCdTotal = (state.investments || [])
+                    .filter((inv) => inv.kidId === m.id && inv.status === 'active')
+                    .reduce((s, inv) => s + (Number(inv.principal) || 0), 0);
+                  const totalHeld = (Number(m.balance) || 0) + (Number(m.savings) || 0) + goalsTotal + activeCdTotal;
+                  return (
+                    <>
+                      <div className="grid grid-cols-3 gap-2 mb-2 text-sm">
+                        <div className="bg-slate-50 rounded-xl p-2.5">
+                          <div className="text-[11px] text-slate-500">Wallet</div>
+                          <div className="font-mono-num font-bold text-slate-900">{fmt(m.balance)}</div>
+                        </div>
+                        <div className="bg-emerald-50 rounded-xl p-2.5">
+                          <div className="text-[11px] text-emerald-700">The Vault</div>
+                          <div className="font-mono-num font-bold text-emerald-700">{fmt(m.savings)}</div>
+                        </div>
+                        <div className="bg-indigo-50 rounded-xl p-2.5">
+                          <div className="text-[11px] text-indigo-700">Goals</div>
+                          <div className="font-mono-num font-bold text-indigo-700">{fmt(goalsTotal)}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 mb-3">
+                        <span className="font-semibold text-amber-800">
+                          Total Held{activeCdTotal > 0 ? ` (incl. ${fmt(activeCdTotal)} in CDs)` : ''}
+                        </span>
+                        <span className="font-mono-num font-extrabold text-amber-900">{fmt(totalHeld)}</span>
+                      </div>
+                    </>
+                  );
+                })()}
                 <div className="flex justify-between text-xs font-semibold mb-1">
                   <span>Monthly Budget Pacing</span>
                   <span className="font-mono-num">{fmt(m.monthlyEarned)} / {fmt(m.monthlyTarget)} ({pct}%)</span>
@@ -1412,10 +1439,102 @@ export default function ParentHub({
             </button>
             <div className="space-y-2 mb-4">
               {state.investmentOptions.map((opt) => (
-                <div key={opt.id} className="flex justify-between items-center p-3 bg-slate-50 rounded-xl text-xs">
-                  <span><strong>{opt.title}</strong> · {opt.rate}% in {opt.durationDays} days (Min {fmt(opt.minAmount)})</span>
-                  <button onClick={() => onDeletePlan(opt.id)} className="text-rose-600 font-bold">Delete</button>
-                </div>
+                editingPlanId === opt.id ? (
+                  <div key={opt.id} className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl text-xs space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">Plan Name</label>
+                        <input
+                          value={editPlanTitle}
+                          onChange={(e) => setEditPlanTitle(e.target.value)}
+                          type="text"
+                          className="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">Rate (%)</label>
+                        <input
+                          value={editPlanRate}
+                          onChange={(e) => setEditPlanRate(e.target.value)}
+                          type="number"
+                          min="0.5"
+                          step="0.5"
+                          className="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-mono-num"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">Days</label>
+                        <input
+                          value={editPlanDays}
+                          onChange={(e) => setEditPlanDays(e.target.value)}
+                          type="number"
+                          min="1"
+                          step="1"
+                          className="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-mono-num"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-700 mb-0.5">Min ($)</label>
+                        <input
+                          value={editPlanMin}
+                          onChange={(e) => setEditPlanMin(e.target.value)}
+                          type="number"
+                          min="0.5"
+                          step="0.5"
+                          className="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-mono-num"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-500">Applies to new deposits; active CDs keep their locked terms.</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setEditingPlanId(null)}
+                          className="px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold hover:bg-slate-100"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (!editPlanTitle.trim()) return;
+                            const rate = parseFloat(editPlanRate);
+                            const days = parseInt(editPlanDays, 10);
+                            const minAmt = parseFloat(editPlanMin);
+                            onUpdatePlan(opt.id, {
+                              title: editPlanTitle.trim(),
+                              rate: Number.isFinite(rate) && rate > 0 ? rate : opt.rate,
+                              durationDays: Number.isFinite(days) && days >= 1 ? days : opt.durationDays,
+                              minAmount: Number.isFinite(minAmt) && minAmt > 0 ? minAmt : opt.minAmount,
+                            });
+                            setEditingPlanId(null);
+                          }}
+                          className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div key={opt.id} className="flex justify-between items-center gap-3 p-3 bg-slate-50 rounded-xl text-xs">
+                    <span><strong>{opt.title}</strong> · {opt.rate}% in {opt.durationDays} days (Min {fmt(opt.minAmount)})</span>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <button
+                        onClick={() => {
+                          setEditingPlanId(opt.id);
+                          setEditPlanTitle(opt.title);
+                          setEditPlanRate(String(opt.rate));
+                          setEditPlanDays(String(opt.durationDays));
+                          setEditPlanMin(String(opt.minAmount));
+                        }}
+                        className="text-indigo-600 hover:text-indigo-800 font-bold"
+                      >
+                        Edit
+                      </button>
+                      <button onClick={() => onDeletePlan(opt.id)} className="text-rose-600 hover:text-rose-800 font-bold">Delete</button>
+                    </div>
+                  </div>
+                )
               ))}
             </div>
             {activeInvs.length > 0 && (

@@ -1,3 +1,11 @@
+## v3.7.1 (2026-12-24)
+- Added inline **Edit** button for Investment Plans (CDs) in **Parent Hub → Banking & Interest** so you can update name, return rate, lock-in days, and minimum deposit without deleting and recreating. Active CDs keep their original locked terms.
+
+## v3.7.0 (2026-12-24)
+- **Budget & Overview clarity:** Added a **Goals** balance box and a **Total Held** strip (`Wallet + Vault + Goals + Active CDs`) on every child's card in **Parent Hub → Budget & Overview**.
+- **Invest from Goals & Vault:** Kids can now fund Investment Plans (CDs) from **Spending Wallet**, **The Vault**, or any funded **Savings Goal**. When a CD matures (or is broken early), principal + profit return right back to that original source (falling back to **The Vault** if a goal was deleted).
+- **Sync race guard:** Skipped background Supabase pulls while a local debounced push is pending so rapid edits never get overwritten.
+
 ## v3.6.0 (2026-12-24)
 - **Redesigned PDF (`src/components/PrintableChart.jsx`):** Rebuilt from scratch with crisp, print-safe inline styling so it looks like a polished fridge worksheet in both color and B&W—even when printing from Night Mode.
 - Includes a gradient accent bar, clean **Week Of** box, 4-card estimates KPI row (**Est. Weekly**, **Est. Monthly**, **Family Vault**, **Active Chores**), soft color-coded kid cards with framed scannable QR codes (no kid codes printed), breathable **Mon–Sun** checkboxes, **Bonus / Notes & Total Earned** box, and **3 styled Mini Money Lessons** cards.
