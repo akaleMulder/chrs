@@ -220,11 +220,15 @@ export default function App() {
 
     if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
     pushTimerRef.current = window.setTimeout(() => {
+      pushTimerRef.current = null;
       pushToCloud(stateRef.current);
     }, 700);
 
     return () => {
-      if (pushTimerRef.current) window.clearTimeout(pushTimerRef.current);
+      if (pushTimerRef.current) {
+        window.clearTimeout(pushTimerRef.current);
+        pushTimerRef.current = null;
+      }
     };
   }, [state, pushToCloud]);
 
@@ -268,31 +272,34 @@ export default function App() {
 
   const fire = () => confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
 
+  const uid = (prefix = 'id') => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
   const handleVaultTransfer = (memberId, type, amt) => {
     const m = state.members.find((x) => x.id === memberId);
-    if (!m || isNaN(amt) || amt <= 0) { toast('Enter a valid amount.', 'rose'); return; }
-    if (type === 'deposit' && amt > m.balance) { toast('Not enough in Spending Wallet.', 'rose'); return; }
-    if (type === 'withdraw' && amt > m.savings) { toast('Not enough in The Vault.', 'rose'); return; }
+    if (!m || isNaN(amt) || amt <= 0) { toast('Enter a valid amount.', 'rose'); return false; }
+    if (type === 'deposit' && amt > m.balance) { toast('Not enough in Spending Wallet.', 'rose'); return false; }
+    if (type === 'withdraw' && amt > m.savings) { toast('Not enough in The Vault.', 'rose'); return false; }
     setState((prev) => ({
       ...prev,
       members: prev.members.map((x) =>
         x.id === memberId ? { ...x, balance: +(x.balance + (type === 'deposit' ? -amt : amt)).toFixed(2), savings: +(x.savings + (type === 'deposit' ? amt : -amt)).toFixed(2) } : x
       ),
-      transactions: [{ id: `t-${Date.now()}`, memberId, type: 'savings_transfer', amount: type === 'deposit' ? -amt : amt, note: type === 'deposit' ? 'Moved to The Vault 🔒' : 'Withdrew from The Vault 💸', date: 'Just now' }, ...prev.transactions],
+      transactions: [{ id: uid('t'), memberId, type: 'savings_transfer', amount: type === 'deposit' ? -amt : amt, note: type === 'deposit' ? 'Moved to The Vault 🔒' : 'Withdrew from The Vault 💸', date: 'Just now' }, ...prev.transactions],
     }));
     fire();
     toast(type === 'deposit' ? `Saved ${fmt(amt)} in The Vault!` : `Moved ${fmt(amt)} to Wallet!`, 'emerald');
+    return true;
   };
 
   const handleInvest = (memberId, plan, amt, source = 'wallet') => {
     const m = state.members.find((x) => x.id === memberId);
-    if (!m || !plan) return;
+    if (!m || !plan) return false;
     const goalId = source.startsWith('goal:') ? source.slice(5) : null;
     const srcGoal = goalId ? (m.goals || []).find((g) => g.id === goalId) : null;
     const avail = source === 'vault' ? (Number(m.savings) || 0) : srcGoal ? (Number(srcGoal.saved) || 0) : (Number(m.balance) || 0);
     if (isNaN(amt) || amt < plan.minAmount || amt > avail) {
       toast(`Enter between ${fmt(plan.minAmount)} and ${fmt(avail)}.`, 'rose');
-      return;
+      return false;
     }
     const mat = new Date();
     mat.setDate(mat.getDate() + plan.durationDays);
@@ -323,10 +330,11 @@ export default function App() {
         source,
         sourceGoalId: goalId || undefined,
       }, ...prev.investments],
-      transactions: [{ id: `t-${Date.now()}`, memberId, type: 'investment', amount: -amt, note: `Invested in ${plan.title} (from ${sourceLabel})`, date: 'Just now' }, ...prev.transactions],
+      transactions: [{ id: uid('t'), memberId, type: 'investment', amount: -amt, note: `Invested in ${plan.title} (from ${sourceLabel})`, date: 'Just now' }, ...prev.transactions],
     }));
     fire();
     toast(`Invested ${fmt(amt)} from ${sourceLabel} in ${plan.title}!`, 'emerald');
+    return true;
   };
 
   const selectMember = (id) => {
@@ -600,7 +608,7 @@ export default function App() {
                 setState((prev) => ({
                   ...prev,
                   members: prev.members.map((m) => (m.id === memberId ? { ...m, balance: +(m.balance + 5).toFixed(2), loans: [...m.loans, { id: `l-${Date.now()}`, remaining: 5 }] } : m)),
-                  transactions: [{ id: `t-${Date.now()}`, memberId, type: 'loan_disbursement', amount: 5, note: '0% Parent Micro-Loan', date: 'Just now' }, ...prev.transactions],
+                  transactions: [{ id: uid('t'), memberId, type: 'loan_disbursement', amount: 5, note: '0% Parent Micro-Loan', date: 'Just now' }, ...prev.transactions],
                 }));
                 toast('$5.00 0% Micro-Loan credited!', 'emerald');
               }}
@@ -622,10 +630,11 @@ export default function App() {
                     const loans = x.loans.map((l) => { if (!paid && l.remaining > 0) { paid = true; return { ...l, remaining: +(l.remaining - Math.min(2, l.remaining)).toFixed(2) }; } return l; });
                     return { ...x, balance: +(x.balance - 2).toFixed(2), creditScore: Math.min(850, x.creditScore + 10), loans };
                   }),
-                  transactions: [{ id: `t-${Date.now()}`, memberId, type: 'loan_repayment', amount: -2, note: 'Micro-Loan Repayment (+10 Credit Score)', date: 'Just now' }, ...prev.transactions],
+                  transactions: [{ id: uid('t'), memberId, type: 'loan_repayment', amount: -2, note: 'Micro-Loan Repayment (+10 Credit Score)', date: 'Just now' }, ...prev.transactions],
                 }));
                 toast('Repaid $2.00! Credit Score +10.', 'emerald');
               }}
+              investments={state.investments}
             />
           ) : (
             <KidDashboard
@@ -709,7 +718,7 @@ export default function App() {
                   members: prev.members.map((x) =>
                     x.id === memberId ? { ...x, goals: x.goals.filter((item) => item.id !== goalId) } : x
                   ),
-                  transactions: [{ id: `t-${Date.now()}`, memberId, type: 'goal_claimed', amount: 0, note: `🎉 Goal Reached: ${g.title} (${fmt(g.saved)})`, date: 'Just now' }, ...prev.transactions],
+                  transactions: [{ id: uid('t'), memberId, type: 'goal_claimed', amount: 0, note: `🎉 Goal Reached: ${g.title} (${fmt(g.saved)})`, date: 'Just now' }, ...prev.transactions],
                 }));
                 fire();
                 toast(`Congrats! "${g.title}" claimed!`, 'emerald');
@@ -783,6 +792,9 @@ export default function App() {
                             score,
                             total,
                             pct,
+                            bestScore: Math.max(score, x.fullQuiz?.bestScore ?? 0),
+                            bestPct: Math.max(pct, x.fullQuiz?.bestPct ?? 0),
+                            attempts: (x.fullQuiz?.attempts || 0) + 1,
                             completedAt: nowStr,
                             unseenByParent: true,
                           },
@@ -791,7 +803,7 @@ export default function App() {
                   ),
                   transactions: [
                     {
-                      id: `t-${Date.now()}`,
+                      id: uid('t'),
                       memberId,
                       type: 'quiz_completed',
                       amount: 0,
@@ -954,7 +966,7 @@ export default function App() {
                 });
                 const newTx =
                   refund > 0
-                    ? [{ id: `t-${Date.now()}`, memberId: req.memberId, type: 'goal_refund', amount: refund, note: `Deleted goal "${req.currentTitle}" (refunded to wallet)`, date: 'Just now' }, ...prev.transactions]
+                    ? [{ id: uid('t'), memberId: req.memberId, type: 'goal_refund', amount: refund, note: `Deleted goal "${req.currentTitle}" (refunded to wallet)`, date: 'Just now' }, ...prev.transactions]
                     : prev.transactions;
                 return {
                   ...prev,
@@ -989,7 +1001,7 @@ export default function App() {
                 ...prev,
                 payoutRequests: prev.payoutRequests.map((r) => (r.id === reqId ? { ...r, status: 'approved' } : r)),
                 members: prev.members.map((m) => (m.id === req.memberId ? { ...m, balance: Math.max(0, +(m.balance - req.amount).toFixed(2)) } : m)),
-                transactions: [{ id: `t-${Date.now()}`, memberId: req.memberId, type: 'cash_out', amount: -req.amount, note: `Cash Out: ${req.reason}`, date: 'Just now' }, ...prev.transactions],
+                transactions: [{ id: uid('t'), memberId: req.memberId, type: 'cash_out', amount: -req.amount, note: `Cash Out: ${req.reason}`, date: 'Just now' }, ...prev.transactions],
               }));
               toast('Cash out approved!', 'emerald');
             }}
@@ -1187,7 +1199,7 @@ export default function App() {
                   if (inv.sourceGoalId) return { ...m, savings: +(m.savings + payout).toFixed(2) };
                   return { ...m, balance: +(m.balance + payout).toFixed(2) };
                 }),
-                transactions: [{ id: `t-${Date.now()}`, memberId: inv.kidId, type: 'investment', amount: payout, note: `Matured CD: ${inv.planTitle} (+${fmt(inv.interestAmount)} profit)`, date: 'Just now' }, ...prev.transactions],
+                transactions: [{ id: uid('t'), memberId: inv.kidId, type: 'investment', amount: payout, note: `Matured CD: ${inv.planTitle} (+${fmt(inv.interestAmount)} profit)`, date: 'Just now' }, ...prev.transactions],
               }));
               fire();
               toast(`CD matured! Paid ${fmt(payout)} (incl. ${fmt(inv.interestAmount)} profit).`, 'emerald');
@@ -1207,7 +1219,7 @@ export default function App() {
                   if (inv.sourceGoalId) return { ...m, savings: +(m.savings + inv.principal).toFixed(2) };
                   return { ...m, balance: +(m.balance + inv.principal).toFixed(2) };
                 }),
-                transactions: [{ id: `t-${Date.now()}`, memberId: inv.kidId, type: 'investment', amount: inv.principal, note: `Early Withdrawal: ${inv.planTitle}`, date: 'Just now' }, ...prev.transactions],
+                transactions: [{ id: uid('t'), memberId: inv.kidId, type: 'investment', amount: inv.principal, note: `Early Withdrawal: ${inv.planTitle}`, date: 'Just now' }, ...prev.transactions],
               }));
               toast('Investment broken (principal returned to source).', 'amber');
             }}
@@ -1263,7 +1275,7 @@ export default function App() {
                 members: prev.members.map((m) =>
                   m.id === memberId ? { ...m, balance: Math.max(0, +(m.balance + delta).toFixed(2)) } : m
                 ),
-                transactions: [{ id: `t-${Date.now()}`, memberId, type: 'adjustment', amount: delta, note, date: 'Just now' }, ...prev.transactions],
+                transactions: [{ id: uid('t'), memberId, type: 'adjustment', amount: delta, note, date: 'Just now' }, ...prev.transactions],
               }));
               toast(`Balance adjusted (${delta >= 0 ? '+' : ''}${fmt(delta)})!`, delta >= 0 ? 'emerald' : 'amber');
             }}
@@ -1493,7 +1505,7 @@ export default function App() {
               ))}
             </div>
             <input value={inputVal} onChange={(e) => setInputVal(e.target.value)} type="number" step="0.25" className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono-num mb-4" />
-            <button onClick={() => { const amt = parseFloat(inputVal); const m = state.members.find((x) => x.id === modalCtx.memberId); if (!m || isNaN(amt) || amt <= 0 || amt > m.balance) { toast('Enter an amount within your balance.', 'rose'); return; } setState((prev) => ({ ...prev, members: prev.members.map((x) => x.id === modalCtx.memberId ? { ...x, balance: +(x.balance - amt).toFixed(2), goals: x.goals.map((g) => (g.id === modalCtx.goalId ? { ...g, saved: +(g.saved + amt).toFixed(2) } : g)) } : x), transactions: [{ id: `t-${Date.now()}`, memberId: modalCtx.memberId, type: 'savings_transfer', amount: -amt, note: 'Saved toward goal', date: 'Just now' }, ...prev.transactions] })); fire(); setModal(null); toast(`Moved ${fmt(amt)} to Savings Goal!`, 'emerald'); }} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">Confirm Transfer</button>
+            <button onClick={() => { const amt = parseFloat(inputVal); const m = state.members.find((x) => x.id === modalCtx.memberId); if (!m || isNaN(amt) || amt <= 0 || amt > m.balance) { toast('Enter an amount within your balance.', 'rose'); return; } setState((prev) => ({ ...prev, members: prev.members.map((x) => x.id === modalCtx.memberId ? { ...x, balance: +(x.balance - amt).toFixed(2), goals: x.goals.map((g) => (g.id === modalCtx.goalId ? { ...g, saved: +(g.saved + amt).toFixed(2) } : g)) } : x), transactions: [{ id: uid('t'), memberId: modalCtx.memberId, type: 'savings_transfer', amount: -amt, note: 'Saved toward goal', date: 'Just now' }, ...prev.transactions] })); fire(); setModal(null); toast(`Moved ${fmt(amt)} to Savings Goal!`, 'emerald'); }} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm">Confirm Transfer</button>
           </div>
         </div>
       )}

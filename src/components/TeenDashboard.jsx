@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { fmt } from '../utils/qr';
 
-export default function TeenDashboard({ member, vacationMode, chores, transactions, moneyTips, weeklyInterestRate, onCompleteChore, onUpdateSplit, onRequestLoan, onRepayLoan, onUpdateProfileStyle }) {
+export default function TeenDashboard({ member, vacationMode, chores, transactions, investments = [], moneyTips, weeklyInterestRate, onCompleteChore, onUpdateSplit, onRequestLoan, onRepayLoan, onUpdateProfileStyle }) {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profName, setProfName] = useState(member.name);
   const [profAge, setProfAge] = useState(String(member.age));
   const myChores = chores.filter((c) => c.assignedTo === member.id);
   const myTx = transactions.filter((t) => t.memberId === member.id).slice(0, 8);
-  const pacingPct = Math.min(100, Math.round((member.monthlyEarned / member.monthlyTarget) * 100));
+  const pacingPct = member.monthlyTarget > 0 ? Math.min(100, Math.round((member.monthlyEarned / member.monthlyTarget) * 100)) : 0;
+  const goalsTotal = (member.goals || []).reduce((s, g) => s + (Number(g.saved) || 0), 0);
+  const activeCdTotal = investments.filter((i) => i.kidId === member.id && i.status === 'active').reduce((s, inv) => s + (Number(inv.principal) || 0), 0);
+  const totalMoney = +((Number(member.balance) || 0) + (Number(member.savings) || 0) + goalsTotal + activeCdTotal).toFixed(2);
   const tip = moneyTips.find((t) => t.target === 'teen' || t.target === 'all');
   const loanTotal = member.loans.reduce((s, l) => s + l.remaining, 0);
 
@@ -35,8 +38,9 @@ export default function TeenDashboard({ member, vacationMode, chores, transactio
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-xs text-slate-400">Available Cash</p>
-                <p className="text-3xl font-bold font-mono-num text-[#00E676]">{fmt(member.balance)}</p>
+                <p className="text-xs text-slate-400">Total Money</p>
+                <p className="text-3xl font-bold font-mono-num text-[#00E676]">{fmt(totalMoney)}</p>
+                <p className="text-[11px] text-slate-400 font-mono-num">Cash {fmt(member.balance)} · Vault {fmt(member.savings)} · Goals {fmt(goalsTotal)} · CDs {fmt(activeCdTotal)}</p>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3 text-center">

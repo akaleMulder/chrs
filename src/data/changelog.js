@@ -1,5 +1,16 @@
 export const CHANGELOG = [
   {
+    version: '3.9.1',
+    date: '2026-12-24',
+    changes: [
+      'Fixed critical Supabase sync bug where pushTimerRef.current was never reset to null after debounce fired, which stopped silent background pulls after the first local edit.',
+      'Completed Night Mode overrides for Learning Hub pastel gradients, ParentHub Edit Plan card (bg-indigo-50/70), assigned chore tint (bg-emerald-50/40), bg-sky-50, and SuperAdmin badge.',
+      'Added division-by-zero guards on monthly pacing and goal progress bars across KidDashboard, TeenDashboard, and ParentHub.',
+      'Parent CD/Vault form now clears the amount input only when validation succeeds; added bestScore and attempt count tracking to the 15-question Money Quiz.',
+      'Added Total Money breakdown (Cash, Vault, Goals, CDs) to TeenDashboard, unique transaction IDs via uid(), and improved narrow-screen grid/label legibility.',
+    ],
+  },
+  {
     version: '3.9.0',
     date: '2026-12-24',
     changes: [

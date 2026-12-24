@@ -125,6 +125,57 @@ body.chrs-dark,
   --tw-gradient-to: #331004 var(--tw-gradient-to-position) !important;
 }
 
+.chrs-dark .bg-sky-50 {
+  background-color: #082f49 !important;
+}
+
+.chrs-dark .bg-violet-100 {
+  background-color: #4c1d95 !important;
+}
+
+.chrs-dark .bg-emerald-200 {
+  background-color: #065f46 !important;
+}
+
+.chrs-dark .bg-emerald-50\/40 {
+  background-color: rgba(6, 78, 59, 0.35) !important;
+}
+
+.chrs-dark .bg-indigo-50\/70 {
+  background-color: rgba(30, 27, 75, 0.72) !important;
+}
+
+.chrs-dark .from-blue-50,
+.chrs-dark .from-emerald-50,
+.chrs-dark .from-indigo-50,
+.chrs-dark .from-orange-50,
+.chrs-dark .from-purple-50 {
+  --tw-gradient-from: #172033 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(23 32 51 / 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+.chrs-dark .to-cyan-50,
+.chrs-dark .to-sky-50,
+.chrs-dark .to-rose-50,
+.chrs-dark .to-amber-100,
+.chrs-dark .to-cyan-100,
+.chrs-dark .to-green-100,
+.chrs-dark .to-violet-100,
+.chrs-dark .to-pink-100,
+.chrs-dark .to-orange-100,
+.chrs-dark .to-emerald-100 {
+  --tw-gradient-to: #0f172a var(--tw-gradient-to-position) !important;
+}
+
+.chrs-dark .text-sky-700 {
+  color: #7dd3fc !important;
+}
+
+.chrs-dark .text-violet-800 {
+  color: #ddd6fe !important;
+}
+
 .chrs-dark .border-slate-100,
 .chrs-dark .border-slate-200,
 .chrs-dark .border-slate-300 {

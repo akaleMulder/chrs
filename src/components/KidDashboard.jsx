@@ -88,7 +88,7 @@ export default function KidDashboard({
   const activeCdTotal = myInvestments.reduce((s, inv) => s + (Number(inv.principal) || 0), 0);
   const totalMoney = +((Number(member.balance) || 0) + (Number(member.savings) || 0) + goalsTotal + activeCdTotal).toFixed(2);
   const myPendingCash = payoutRequests.filter((r) => r.memberId === member.id && r.status === 'pending');
-  const pacingPct = Math.min(100, Math.round((member.monthlyEarned / member.monthlyTarget) * 100));
+  const pacingPct = member.monthlyTarget > 0 ? Math.min(100, Math.round((member.monthlyEarned / member.monthlyTarget) * 100)) : 0;
   const themeClasses = member.theme || THEME_OPTIONS[0].classes;
 
   return (
@@ -113,26 +113,26 @@ export default function KidDashboard({
               </div>
             </div>
             <div className="text-right shrink-0">
-              <p className="text-white/80 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide">Total Money</p>
+              <p className="text-white/85 text-[11px] font-semibold uppercase tracking-wide">Total Money</p>
               <p className="text-2xl sm:text-3xl font-extrabold font-mono-num leading-tight">{fmt(totalMoney)}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div className="bg-white/15 rounded-xl px-3 py-2">
-              <p className="text-white/75 text-[10px] font-semibold uppercase tracking-wide">Wallet</p>
+              <p className="text-white/80 text-[11px] font-semibold uppercase tracking-wide">Wallet</p>
               <p className="text-sm sm:text-base font-extrabold font-mono-num">{fmt(member.balance)}</p>
             </div>
             <div className="bg-white/15 rounded-xl px-3 py-2">
-              <p className="text-white/75 text-[10px] font-semibold uppercase tracking-wide">The Vault</p>
+              <p className="text-white/80 text-[11px] font-semibold uppercase tracking-wide">The Vault</p>
               <p className="text-sm sm:text-base font-extrabold font-mono-num">{fmt(member.savings)}</p>
             </div>
             <div className="bg-white/15 rounded-xl px-3 py-2">
-              <p className="text-white/75 text-[10px] font-semibold uppercase tracking-wide">Goals</p>
+              <p className="text-white/80 text-[11px] font-semibold uppercase tracking-wide">Goals</p>
               <p className="text-sm sm:text-base font-extrabold font-mono-num">{fmt(goalsTotal)}</p>
             </div>
             <div className="bg-white/15 rounded-xl px-3 py-2">
-              <p className="text-white/75 text-[10px] font-semibold uppercase tracking-wide">Deposits (CDs)</p>
+              <p className="text-white/80 text-[11px] font-semibold uppercase tracking-wide">Deposits (CDs)</p>
               <p className="text-sm sm:text-base font-extrabold font-mono-num">{fmt(activeCdTotal)}</p>
             </div>
           </div>
@@ -254,7 +254,7 @@ export default function KidDashboard({
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {member.goals.map((g) => {
-                    const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+                    const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
                     const isReady = g.saved >= g.target;
                     return (
                       <div key={g.id} className={`bg-white border rounded-2xl p-5 shadow-sm ${isReady ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'}`}>
@@ -653,7 +653,7 @@ export default function KidDashboard({
         <div onClick={() => setShowNewGoalModal(false)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
             <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-extrabold">Create a Savings Goal 🎯</h3><button onClick={() => setShowNewGoalModal(false)} className="text-slate-400 hover:text-slate-600 font-bold shrink-0 px-1" aria-label="Close">✕</button></div>
-            <div className="grid grid-cols-4 gap-2 mb-3">
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-3">
               <input value={newGoalEmoji} onChange={(e) => setNewGoalEmoji(e.target.value)} type="text" maxLength={2} className="border border-slate-300 rounded-xl px-3 py-2 text-center text-lg" />
               <input value={newGoalTitle} onChange={(e) => setNewGoalTitle(e.target.value)} type="text" placeholder="What are you saving for?" className="col-span-3 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
@@ -689,7 +689,7 @@ export default function KidDashboard({
             </p>
             {goalReqModal.action === 'edit' && (
               <div className="space-y-2.5 mb-3">
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   <input value={grEmoji} onChange={(e) => setGrEmoji(e.target.value)} type="text" maxLength={2} className="border border-slate-300 rounded-xl px-3 py-2 text-center text-lg" />
                   <input value={grTitle} onChange={(e) => setGrTitle(e.target.value)} type="text" placeholder="New goal name" className="col-span-3 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
                 </div>

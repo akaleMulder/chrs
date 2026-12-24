@@ -509,7 +509,7 @@ export default function ParentHub({
           )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {state.members.map((m) => {
-            const pct = Math.min(100, Math.round((m.monthlyEarned / m.monthlyTarget) * 100));
+            const pct = m.monthlyTarget > 0 ? Math.min(100, Math.round((m.monthlyEarned / m.monthlyTarget) * 100)) : 0;
             const kidChores = state.chores.filter((c) => c.assignedTo === m.id);
             const kidScoped = state.chores.filter((c) => c.assignedTo === m.id || (Array.isArray(c.rotation) && c.rotation.includes(m.id)));
             const kidTotals = calcChoreTotals(kidScoped, m.id);
@@ -1662,11 +1662,9 @@ export default function ParentHub({
                             const amt = parseFloat(parentActAmt);
                             if (!selKid || isNaN(amt) || amt <= 0) return;
                             if (parentActType === 'vault') {
-                              onVaultTransfer(selKid.id, 'deposit', amt);
-                              setParentActAmt('');
+                              if (onVaultTransfer(selKid.id, 'deposit', amt)) setParentActAmt('');
                             } else if (selPlan) {
-                              onInvest(selKid.id, selPlan, amt, parentActSource);
-                              setParentActAmt('');
+                              if (onInvest(selKid.id, selPlan, amt, parentActSource)) setParentActAmt('');
                             }
                           }}
                           className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
@@ -1777,7 +1775,9 @@ export default function ParentHub({
                     {m.fullQuiz && (
                       <div className={`mt-2.5 px-2.5 py-1.5 rounded-xl border text-[11px] flex flex-wrap items-center justify-between gap-2 ${m.fullQuiz.unseenByParent ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-600'}`}>
                         <span>
-                          🧠 15-Q Quiz: <strong className="font-mono-num">{m.fullQuiz.score}/{m.fullQuiz.total} ({m.fullQuiz.pct}%)</strong> · {m.fullQuiz.completedAt}
+                          🧠 15-Q Quiz: <strong className="font-mono-num">{m.fullQuiz.score}/{m.fullQuiz.total} ({m.fullQuiz.pct}%)</strong>
+                          {m.fullQuiz.bestScore > m.fullQuiz.score ? ` · Best ${m.fullQuiz.bestScore}/${m.fullQuiz.total}` : ''}
+                          {m.fullQuiz.attempts > 1 ? ` · ${m.fullQuiz.attempts} attempts` : ''} · {m.fullQuiz.completedAt}
                         </span>
                         {m.fullQuiz.unseenByParent && (
                           <button
@@ -2239,7 +2239,7 @@ export default function ParentHub({
         <div onClick={() => setGoalKid(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
             <h3 className="text-lg font-bold mb-3">Add Goal for {goalKid.name}</h3>
-            <div className="grid grid-cols-4 gap-2 mb-3">
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-3">
               <input value={goalEmoji} onChange={(e) => setGoalEmoji(e.target.value)} type="text" maxLength={2} className="border border-slate-300 rounded-xl px-3 py-2 text-center text-lg" />
               <input value={goalTitle} onChange={(e) => setGoalTitle(e.target.value)} type="text" placeholder="Goal name (e.g. LEGO Set)" className="col-span-3 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>

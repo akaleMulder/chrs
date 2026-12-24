@@ -1,3 +1,9 @@
+## v3.9.1 (2026-12-24)
+- **Critical sync fix:** Reset `pushTimerRef.current = null` when the 700ms debounce fires so silent background Supabase pulls continue running after edits.
+- **Full Night Mode coverage:** Added dark-mode overrides for Learning Hub pastel gradient cards, Parent Hub **Edit Plan** (`bg-indigo-50/70`), assigned chore tint (`bg-emerald-50/40`), `bg-sky-50`, and SuperAdmin `bg-violet-100`.
+- **Edge-case & UX fixes:** Division-by-zero guards on pacing/goal progress bars; Parent CD/Vault form keeps the typed amount on validation error; 15-Q quiz preserves `bestScore` & `attempts`; `uid()` avoids duplicate `t-${Date.now()}` keys.
+- **Mobile & Teen parity:** Added **Total Money** (`Cash · Vault · Goals · CDs`) to `TeenDashboard`, bumped hero labels to `11px`, and made emoji/theme modal grids responsive (`grid-cols-3 sm:grid-cols-4`).
+
 ## v3.9.0 (2026-12-24)
 - **Dedicated 15-Question Money Quiz:** New **Quiz** tab on the kid view with 15 questions (3 options each — added a 3rd option to Q7), instant feedback, missed-question review, and Retake button.
 - **Parent quiz completion notification:** Shows an unread badge on **Parent Hub → Learning**, a dismissible **Quiz Completed** card on **Budget & Overview** and **Learning**, and logs a ledger entry.
