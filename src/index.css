@@ -11,6 +11,136 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Playful Night Mode (toggled via TopBar Sun/Moon switch) */
+.chrs-dark {
+  background-color: #0b1120 !important;
+  color: #f1f5f9 !important;
+}
+
+.chrs-dark .bg-white {
+  background-color: #162033 !important;
+  color: #f1f5f9;
+}
+
+.chrs-dark .bg-slate-50,
+.chrs-dark .bg-slate-50\/70,
+.chrs-dark .bg-slate-50\/50 {
+  background-color: #0f172a !important;
+}
+
+.chrs-dark .bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+.chrs-dark .bg-indigo-50 {
+  background-color: #1e1b4b !important;
+}
+
+.chrs-dark .bg-emerald-50 {
+  background-color: #064e3b !important;
+}
+
+.chrs-dark .bg-amber-50 {
+  background-color: #451a03 !important;
+}
+
+.chrs-dark .bg-rose-50 {
+  background-color: #4c0519 !important;
+}
+
+.chrs-dark .bg-orange-50 {
+  background-color: #431407 !important;
+}
+
+.chrs-dark .border-slate-100,
+.chrs-dark .border-slate-200,
+.chrs-dark .border-slate-300 {
+  border-color: #334155 !important;
+}
+
+.chrs-dark .border-indigo-100,
+.chrs-dark .border-indigo-200 {
+  border-color: #4338ca !important;
+}
+
+.chrs-dark .border-emerald-200 {
+  border-color: #059669 !important;
+}
+
+.chrs-dark .border-amber-200 {
+  border-color: #b45309 !important;
+}
+
+.chrs-dark .border-rose-200 {
+  border-color: #be123c !important;
+}
+
+.chrs-dark .border-orange-200 {
+  border-color: #c2410c !important;
+}
+
+.chrs-dark .text-slate-900,
+.chrs-dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+.chrs-dark .text-slate-700,
+.chrs-dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+.chrs-dark .text-slate-500,
+.chrs-dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+.chrs-dark .text-indigo-950,
+.chrs-dark .text-indigo-900,
+.chrs-dark .text-indigo-800,
+.chrs-dark .text-indigo-700 {
+  color: #c7d2fe !important;
+}
+
+.chrs-dark .text-emerald-800,
+.chrs-dark .text-emerald-700 {
+  color: #6ee7b7 !important;
+}
+
+.chrs-dark .text-amber-950,
+.chrs-dark .text-amber-800,
+.chrs-dark .text-amber-700 {
+  color: #fcd34d !important;
+}
+
+.chrs-dark .text-rose-800,
+.chrs-dark .text-rose-700 {
+  color: #fda4af !important;
+}
+
+.chrs-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.chrs-dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #334155 !important;
+}
+
+.chrs-dark input,
+.chrs-dark textarea,
+.chrs-dark button[role="combobox"] {
+  background-color: #0f172a;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+.chrs-dark input::placeholder,
+.chrs-dark textarea::placeholder {
+  color: #64748b;
+}
+
+/* Keep QR codes bright white so phones scan them effortlessly in Night Mode */
+.chrs-dark img[alt*="QR code"] {
+  background-color: #ffffff !important;
+  border-color: #475569 !important;
+}
+
 @page {
   margin: 0.45in;
 }
@@ -18,11 +148,24 @@ body {
 @media print {
   .no-print { display: none !important; }
   .print-only { display: block !important; }
-  body {
+  body,
+  .chrs-dark {
     background: #ffffff !important;
     color: #0f172a !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+  .print-only .bg-white,
+  .print-only .bg-slate-50,
+  .print-only .bg-slate-100 {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .print-only .text-slate-900,
+  .print-only .text-slate-800,
+  .print-only .text-slate-700,
+  .print-only .text-slate-600 {
+    color: #0f172a !important;
   }
   .print-card {
     break-inside: avoid;

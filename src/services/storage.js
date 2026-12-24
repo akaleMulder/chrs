@@ -165,3 +165,21 @@ export function saveSessionMemberId(memberId) {
 export function clearSessionMemberId() {
   saveSessionMemberId(null);
 }
+
+const DARK_MODE_KEY = 'chrs_dark_mode';
+
+export function loadDarkMode() {
+  try {
+    return localStorage.getItem(DARK_MODE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function saveDarkMode(val) {
+  try {
+    localStorage.setItem(DARK_MODE_KEY, val ? 'true' : 'false');
+  } catch {
+    // ignore
+  }
+}

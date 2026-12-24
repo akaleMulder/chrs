@@ -12,6 +12,8 @@ import {
   clearSupabaseConfig,
   fetchRemoteState,
   pushRemoteState,
+  loadDarkMode,
+  saveDarkMode,
 } from './services/storage';
 import { fmt } from './utils/qr';
 import TopBar from './components/TopBar';
@@ -73,6 +75,7 @@ export default function App() {
   const [inputVal, setInputVal] = useState('');
   const [proofUrl, setProofUrl] = useState(null);
   const [pairError, setPairError] = useState('');
+  const [darkMode, setDarkMode] = useState(loadDarkMode);
   const [toasts, setToasts] = useState([]);
   const [syncTick, setSyncTick] = useState(0);
   const [syncStatus, setSyncStatus] = useState(() => (getSupabaseConfig().source !== 'none' ? 'syncing' : 'local'));
@@ -461,7 +464,9 @@ export default function App() {
   };
 
   const activeMember = state.members.find((m) => m.id === activeMemberId) || state.members[0];
-  const isDark = activeView === 'member' && activeMember?.ageGroup === 'teen';
+  const isTeenDark = activeView === 'member' && activeMember?.ageGroup === 'teen';
+  const isDark = darkMode || isTeenDark;
+  useEffect(() => { saveDarkMode(darkMode); }, [darkMode]);
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
   return (
@@ -469,6 +474,8 @@ export default function App() {
       <TopBar
         activeView={activeView}
         isDark={isDark}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
         unreadCount={unreadCount}
         onNav={handleNav}
         onOpenShare={() => setModal('share')}

@@ -1,5 +1,13 @@
 export const CHANGELOG = [
   {
+    version: '3.4.0',
+    date: '2026-12-24',
+    changes: [
+      'Added a playful Day / Night (Sun & Moon) dark mode toggle pill in the top bar for both kids and parents, saved per device.',
+      'Styled cozy Night Mode across all cards, inputs, modals, and tabs while keeping kid gradients bright, QR codes scannable on white, and printed PDF charts crisp black-on-white.',
+    ],
+  },
+  {
     version: '3.3.0',
     date: '2026-12-24',
     changes: [

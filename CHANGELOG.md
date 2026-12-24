@@ -1,3 +1,7 @@
+## v3.4.0 (2026-12-24)
+- Added a **playful Day / Night (`☀️` / `🌙✨`) dark mode toggle** pill in the top bar (visible in both Kid Mode and Parent Hub, remembered per device via `localStorage`).
+- Added cozy midnight-slate **Night Mode** styling across all cards, inputs, modals, and tabs while preserving colorful kid themes, bright-white scannable QR codes, and crisp light-mode printed PDF charts.
+
 ## v3.3.0 (2026-12-24)
 - Replaced the placeholder QR pattern with **real, scannable QR codes** powered by the `qrcode` package (`src/components/QrCode.jsx`).
 - Added **PIN-protected Device Pairing** (`#pair=<id>`): scanning a child's QR code opens a friendly welcome screen asking for their 4-digit PIN, then pairs that device and remembers their dashboard automatically (works on brand-new phones after Supabase loads!).
