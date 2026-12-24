@@ -1,3 +1,9 @@
+## v3.2.0 (2026-12-24)
+- Fixed **Weekly Interest Rate** editing so clearing the box doesn't force `0`—you can now type integers or decimals cleanly.
+- Replaced the **12-Week Compound Simulator** with **This Week's Payout Preview** showing each child's actual Vault + Goals balance, exact payout, and new total at the current rate.
+- Added a dedicated **Learning** tab in **Parent Hub** displaying per-kid reading progress bars, every article's Quick Check quiz question, and pass status/completion dates.
+- Updated **Approvals** with a unified 5-category summary strip and added **Matured Investment CDs** ready for payout so everything needing parent approval lives in one place.
+
 ## v3.1.0 (2026-12-24)
 - Rebranded app to **CHRS** with a custom SVG logo (`ChrsLogo.jsx`), browser favicon (`public/favicon.svg`), and updated `manifest.json`.
 - **Hid kids' login codes openly on screen** across Kid/Teen dashboards, Parent Hub Overview, the Kid Code login prompt, Share Modal (added **Show / Hide** toggle), and Family & Settings (masked password input with **Show / Hide** toggle).

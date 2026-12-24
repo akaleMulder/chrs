@@ -1,5 +1,15 @@
 export const CHANGELOG = [
   {
+    version: '3.2.0',
+    date: '2026-12-24',
+    changes: [
+      'Fixed Weekly Interest Rate input so deleting the value no longer snaps to 0 and integers/decimals can be typed freely.',
+      'Replaced the 12-Week Compound Simulator with This Week Payout Preview showing each kid exact real interest payout right now.',
+      'Added a dedicated Learning tab in Parent Hub showing per-kid article completion, progress bars, quiz questions, and pass dates.',
+      'Expanded Approvals to include a 5-tile summary strip and Matured Investment CDs ready for payout alongside chores, cash outs, chore ideas, and goal requests.',
+    ],
+  },
+  {
     version: '3.1.0',
     date: '2026-12-24',
     changes: [

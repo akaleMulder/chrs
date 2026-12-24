@@ -654,10 +654,20 @@ export default function App() {
                 const m = state.members.find((x) => x.id === memberId);
                 const existing = m?.completedLessons || [];
                 if (existing.includes(lessonId)) return;
+                const today = new Date().toLocaleDateString();
                 setState((prev) => ({
                   ...prev,
                   members: prev.members.map((x) =>
-                    x.id === memberId ? { ...x, completedLessons: [...(x.completedLessons || []), lessonId] } : x
+                    x.id === memberId
+                      ? {
+                          ...x,
+                          completedLessons: [...(x.completedLessons || []), lessonId],
+                          lessonResults: {
+                            ...(x.lessonResults || {}),
+                            [lessonId]: { passed: true, completedAt: today },
+                          },
+                        }
+                      : x
                   ),
                 }));
                 fire();
