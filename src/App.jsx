@@ -485,7 +485,7 @@ export default function App() {
         }}
       />
 
-      <div className="flex-1">
+      <div className="no-print flex-1">
         {activeView === 'switcher' && (
           <ProfileSwitcher
             familyName={state.familyName}
@@ -1230,112 +1230,178 @@ export default function App() {
         </div>
       )}
 
-      {/* Print Sheet — Fridge-Ready Weekly Chore Chart */}
+      {/* Print Sheet — Compact 1-Page Fridge Chore HQ & Money Map */}
       <div className="print-only max-w-4xl mx-auto text-slate-900">
-        <div className="flex items-center justify-between border-b-2 border-slate-900 pb-3 mb-5">
-          <div className="flex items-center gap-3">
-            <ChrsLogo size={38} />
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight leading-tight">
-                {state.familyName} — Weekly Chore Chart
-              </h1>
-              <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">CHRS · Fridge Checklist</p>
-            </div>
-          </div>
-          <div className="text-right text-xs text-slate-600">
-            <div className="font-semibold mb-1">Week of: _____________________</div>
-            <div className="text-[11px] text-slate-400">Check off each day you finish!</div>
-          </div>
-        </div>
-
-        <div className="space-y-5">
-          {state.members.map((m) => {
-            const myChores = state.chores.filter((c) => c.assignedTo === m.id || (Array.isArray(c.rotation) && c.rotation.includes(m.id)));
-            const weeklyPotential = myChores.reduce((sum, c) => {
-              const mult = c.frequency === 'Daily' ? 7 : c.frequency === 'Weekly' ? (c.weeklyLimit > 1 ? c.weeklyLimit : 1) : c.frequency === 'Weekend' ? 1 : 1;
+        {(() => {
+          const kidStats = state.members.map((m) => {
+            const myChores = state.chores.filter(
+              (c) => c.assignedTo === m.id || (Array.isArray(c.rotation) && c.rotation.includes(m.id))
+            );
+            const weeklyEst = myChores.reduce((sum, c) => {
+              const mult = c.frequency === 'Daily' ? 7 : c.frequency === 'Weekly' ? (c.weeklyLimit > 1 ? c.weeklyLimit : 1) : 1;
               const share = Array.isArray(c.rotation) && c.rotation.length > 1 ? 1 / c.rotation.length : 1;
               return sum + (Number(c.reward) || 0) * mult * share;
             }, 0);
-            return (
-              <div key={m.id} className="print-card border-2 border-slate-300 rounded-2xl overflow-hidden">
-                <div className="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl leading-none">{m.avatar}</span>
-                    <div>
-                      <h2 className="text-lg font-extrabold leading-tight">{m.name}</h2>
-                      <div className="text-[11px] text-slate-500 font-medium">{myChores.length} {myChores.length === 1 ? 'chore' : 'chores'} this week</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Weekly Potential</div>
-                      <div className="text-base font-extrabold font-mono-num text-emerald-700">Up to {fmt(weeklyPotential)}</div>
-                      <div className="text-[9px] text-slate-500 mt-0.5">Scan QR + enter your PIN</div>
-                    </div>
-                    <QrCode
-                      value={`${typeof window !== 'undefined' ? window.location.href.split('#')[0] : ''}#pair=${m.id}`}
-                      size={56}
-                      alt={`${m.name} pairing QR code`}
-                    />
+            const monthlyEst = myChores.reduce((sum, c) => {
+              const mult = c.frequency === 'Daily' ? 30 : c.frequency === 'Weekly' ? 4.33 * (c.weeklyLimit > 1 ? c.weeklyLimit : 1) : c.frequency === 'Weekend' ? 4.33 : 1;
+              const share = Array.isArray(c.rotation) && c.rotation.length > 1 ? 1 / c.rotation.length : 1;
+              return sum + (Number(c.reward) || 0) * mult * share;
+            }, 0);
+            const goalSaved = (m.goals || []).reduce((gs, g) => gs + (Number(g.saved) || 0), 0);
+            const vaultTotal = (Number(m.savings) || 0) + goalSaved;
+            return { m, myChores, weeklyEst, monthlyEst, vaultTotal };
+          });
+          const totalWeekly = kidStats.reduce((s, k) => s + k.weeklyEst, 0);
+          const totalMonthly = kidStats.reduce((s, k) => s + k.monthlyEst, 0);
+          const totalVault = kidStats.reduce((s, k) => s + k.vaultTotal, 0);
+          const rate = Number(state.weeklyInterestRate) || 0;
+          const baseUrl = typeof window !== 'undefined' ? window.location.href.split('#')[0] : '';
+
+          return (
+            <>
+              {/* Compact Header */}
+              <div className="flex items-center justify-between border-b-2 border-slate-900 pb-2 mb-3">
+                <div className="flex items-center gap-2.5">
+                  <ChrsLogo size={32} />
+                  <div>
+                    <h1 className="text-lg font-extrabold tracking-tight leading-tight">
+                      {state.familyName} — Chore HQ &amp; Cash Command
+                    </h1>
+                    <p className="text-[10px] font-semibold text-slate-500">
+                      Do the chores. Stack the coins. Future-you says thanks.
+                    </p>
                   </div>
                 </div>
-
-                {myChores.length === 0 ? (
-                  <p className="text-xs text-slate-500 p-4 italic">No chores assigned yet.</p>
-                ) : (
-                  <table className="w-full text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-slate-50 border-b border-slate-300 text-slate-600 uppercase tracking-wider text-[10px]">
-                        <th className="py-2 pl-4 pr-2 text-left font-bold">Chore</th>
-                        <th className="py-2 px-2 text-right font-bold w-16">Pay</th>
-                        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-                          <th key={i} className="py-2 px-1 text-center font-bold w-8">{d}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {myChores.map((c, idx) => {
-                        const freqLabel = c.frequency === 'Weekly' && c.weeklyLimit > 1
-                          ? `${c.weeklyLimit}×/wk`
-                          : c.frequency === 'Weekend'
-                            ? 'Wknd'
-                            : c.frequency;
-                        const isAlt = Array.isArray(c.rotation) && c.rotation.length > 1;
-                        return (
-                          <tr key={c.id} className={`border-b border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}`}>
-                            <td className="py-2.5 pl-4 pr-2">
-                              <span className="font-semibold text-slate-900">{c.title}</span>
-                              <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[9px] font-bold uppercase text-slate-600">{freqLabel}</span>
-                              {isAlt && (
-                                <span className="ml-1 inline-block px-1.5 py-0.5 rounded bg-purple-50 border border-purple-200 text-[9px] font-bold text-purple-700">⇄ Turn</span>
-                              )}
-                            </td>
-                            <td className="py-2.5 px-2 text-right font-mono-num font-bold text-slate-800">{fmt(c.reward)}</td>
-                            {[0, 1, 2, 3, 4, 5, 6].map((d) => (
-                              <td key={d} className="py-2.5 px-1 text-center">
-                                <span className="inline-block w-4 h-4 rounded border-2 border-slate-400 align-middle" />
-                              </td>
-                            ))}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-
-                <div className="bg-slate-50/70 px-4 py-2 flex items-center justify-between text-[11px] text-slate-600 border-t border-slate-200">
-                  <span>Bonus / Notes: ________________________________________</span>
-                  <span className="font-bold text-slate-800">Total Earned: $_________</span>
+                <div className="text-right text-[10px] text-slate-600 leading-snug">
+                  <div className="font-bold text-slate-800">Week of: ___________________</div>
+                  <div className="text-[9px] text-slate-400">Printed {new Date().toLocaleDateString()}</div>
                 </div>
               </div>
-            );
-          })}
-        </div>
 
-        <div className="mt-5 flex items-center justify-between text-[10px] text-slate-400 border-t border-slate-200 pt-2">
-          <span>CHRS · Weekly Fridge Chore Chart</span>
-          <span>Printed {new Date().toLocaleDateString()}</span>
-        </div>
+              {/* Numbers & Estimates Strip */}
+              <div className="grid grid-cols-4 gap-2 mb-3 text-center">
+                <div className="border border-slate-300 rounded-lg py-1.5 px-2 bg-slate-50">
+                  <div className="text-[8px] uppercase tracking-wider font-bold text-slate-500">Active Chores</div>
+                  <div className="text-sm font-extrabold font-mono-num text-slate-900">{state.chores.length}</div>
+                </div>
+                <div className="border border-slate-300 rounded-lg py-1.5 px-2 bg-slate-50">
+                  <div className="text-[8px] uppercase tracking-wider font-bold text-slate-500">Est. Weekly</div>
+                  <div className="text-sm font-extrabold font-mono-num text-slate-900">{fmt(totalWeekly)}</div>
+                </div>
+                <div className="border border-slate-300 rounded-lg py-1.5 px-2 bg-slate-50">
+                  <div className="text-[8px] uppercase tracking-wider font-bold text-slate-500">Est. Monthly</div>
+                  <div className="text-sm font-extrabold font-mono-num text-slate-900">{fmt(totalMonthly)}</div>
+                </div>
+                <div className="border border-slate-300 rounded-lg py-1.5 px-2 bg-slate-50">
+                  <div className="text-[8px] uppercase tracking-wider font-bold text-slate-500">Vault · Rate</div>
+                  <div className="text-sm font-extrabold font-mono-num text-slate-900">{fmt(totalVault)} · {rate}%/wk</div>
+                </div>
+              </div>
+
+              {/* Per-Kid Compact Cards */}
+              <div className="space-y-3">
+                {kidStats.map(({ m, myChores, weeklyEst, monthlyEst, vaultTotal }) => (
+                  <div key={m.id} className="print-card border border-slate-400 rounded-xl overflow-hidden">
+                    <div className="bg-slate-100 border-b border-slate-300 px-3 py-1.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-xl leading-none">{m.avatar}</span>
+                        <div>
+                          <div className="flex items-baseline gap-2">
+                            <h2 className="text-sm font-extrabold leading-tight">{m.name}</h2>
+                            <span className="text-[9px] text-slate-500 font-semibold">{myChores.length} chores</span>
+                          </div>
+                          <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[9px] font-mono-num text-slate-700 mt-0.5">
+                            <span>Wallet: <strong>{fmt(m.balance)}</strong></span>
+                            <span>Vault: <strong>{fmt(vaultTotal)}</strong></span>
+                            <span>Est. Wk: <strong>{fmt(weeklyEst)}</strong></span>
+                            <span>Est. Mo: <strong>~{fmt(monthlyEst)}</strong></span>
+                            <span>Goal/Mo: <strong>{fmt(m.monthlyTarget)}</strong></span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="text-right text-[8px] leading-tight text-slate-500">
+                          <div className="font-bold text-slate-700">Scan to Open</div>
+                          <div>Use your PIN</div>
+                        </div>
+                        <QrCode value={`${baseUrl}#pair=${m.id}`} size={44} alt={`${m.name} pairing QR code`} />
+                      </div>
+                    </div>
+
+                    {myChores.length === 0 ? (
+                      <p className="text-[10px] text-slate-500 px-3 py-2 italic">No chores assigned yet.</p>
+                    ) : (
+                      <table className="w-full text-[10px] border-collapse">
+                        <thead>
+                          <tr className="bg-slate-50 border-b border-slate-300 text-slate-600 uppercase text-[8px] tracking-wider">
+                            <th className="py-1 pl-3 pr-2 text-left font-bold">Chore</th>
+                            <th className="py-1 px-1.5 text-right font-bold w-14">Pay</th>
+                            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                              <th key={i} className="py-1 px-0.5 text-center font-bold w-6">{d}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {myChores.map((c, idx) => {
+                            const freqLabel = c.frequency === 'Weekly' && c.weeklyLimit > 1
+                              ? `${c.weeklyLimit}×/wk`
+                              : c.frequency === 'Weekend'
+                                ? 'Wknd'
+                                : c.frequency;
+                            const isAlt = Array.isArray(c.rotation) && c.rotation.length > 1;
+                            return (
+                              <tr key={c.id} className={`border-b border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}`}>
+                                <td className="py-1.5 pl-3 pr-2 leading-tight">
+                                  <span className="font-semibold text-slate-900">{c.title}</span>
+                                  <span className="ml-1.5 inline-block px-1 py-0 rounded bg-slate-100 border border-slate-200 text-[7px] font-bold uppercase text-slate-600">{freqLabel}</span>
+                                  {isAlt && (
+                                    <span className="ml-1 inline-block px-1 py-0 rounded bg-purple-50 border border-purple-200 text-[7px] font-bold text-purple-700">⇄ Turn</span>
+                                  )}
+                                </td>
+                                <td className="py-1.5 px-1.5 text-right font-mono-num font-bold text-slate-800">{fmt(c.reward)}</td>
+                                {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+                                  <td key={d} className="py-1.5 px-0.5 text-center">
+                                    <span className="inline-block w-3.5 h-3.5 rounded-[3px] border border-slate-500 align-middle" />
+                                  </td>
+                                ))}
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    )}
+
+                    <div className="bg-slate-50 px-3 py-1 flex items-center justify-between text-[9px] text-slate-600 border-t border-slate-200">
+                      <span>Bonus / Notes: ____________________________________</span>
+                      <span className="font-bold text-slate-800">Total Earned: $_________</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Bite-Sized Money Lessons Footer */}
+              <div className="print-card mt-3 border border-slate-300 rounded-xl bg-slate-50 px-3 py-2">
+                <div className="text-[8px] font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                  💡 Mini Money Lessons for the Week
+                </div>
+                <div className="grid grid-cols-3 gap-2.5 text-[9px] leading-snug text-slate-700">
+                  <div>
+                    <strong className="text-slate-900">1. Pay Yourself First</strong>
+                    <div>Before spending chore cash, tuck a slice into The Vault for your future goals.</div>
+                  </div>
+                  <div>
+                    <strong className="text-slate-900">2. Money Makes Money</strong>
+                    <div>Every dollar in The Vault earns <strong>{rate}%/wk</strong>—patience literally pays you extra.</div>
+                  </div>
+                  <div>
+                    <strong className="text-slate-900">3. Needs vs. Wants</strong>
+                    <div>Wait 24 hours before buying a &ldquo;want&rdquo; so you know it&apos;s really worth your hard work.</div>
+                  </div>
+                </div>
+              </div>
+            </>
+          );
+        })()}
       </div>
 
       {modal === 'share' && <ShareModal members={state.members} onClose={() => setModal(null)} onToast={toast} />}

@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '3.5.0',
+    date: '2026-12-24',
+    changes: [
+      'Fixed printing bug: wrapped the interactive app container in no-print so Parent Command Hub, Vacation Mode, gear icon, Print button, pills, and tabs never appear in the PDF.',
+      'Rebuilt the printed PDF into a compact 1-page numbers-first sheet (Chore HQ & Cash Command) with estimates strip, per-kid Wallet/Vault/Est. Weekly/Est. Monthly/Goal stats, scannable pairing QR codes, and zero kid codes.',
+      'Added 3 bite-sized Mini Money Lessons at the bottom of the PDF.',
+    ],
+  },
+  {
     version: '3.4.1',
     date: '2026-12-24',
     changes: [

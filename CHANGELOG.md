@@ -1,3 +1,7 @@
+## v3.5.0 (2026-12-24)
+- **Fixed print bug:** Wrapped the main interactive app container in `no-print`, completely removing **Parent Command Hub**, **Vacation Mode**, the setup gear icon, **Print Chart** button, pills, and tabs from the PDF.
+- **Redesigned PDF (`Chore HQ & Cash Command`):** Ultra-compact, numbers-first 1-page layout with a 4-box estimates strip (**Active Chores**, **Est. Weekly**, **Est. Monthly**, **Vault · Rate**), tighter per-kid cards (**Wallet**, **Vault**, **Est. Wk**, **Est. Mo**, **Goal/Mo**), scannable pairing QR codes (zero kid codes), and **3 bite-sized Mini Money Lessons** at the bottom.
+
 ## v3.4.1 (2026-12-24)
 - **QA fix (Night Mode contrast):** Added `.chrs-dark` overrides for `.bg-slate-200`, `.bg-indigo-100`, `.bg-emerald-100`, `.bg-amber-100`, `.bg-rose-100`, `.bg-orange-100`, and `.bg-white/90` / `.bg-white/80` so all pills, payout rows, and hover states stay crisp in Night Mode.
 - **QA fix (quiz attempts):** Stopped incrementing `attempts` once a lesson is already marked `passed` so kids can review articles without inflating their try count.
