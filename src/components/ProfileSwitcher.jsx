@@ -7,7 +7,7 @@ export default function ProfileSwitcher({ familyName, parentPin, members, onSele
     <main className="max-w-5xl mx-auto px-4 py-12">
       <div className="text-center mb-10">
         <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 mb-2">{familyName}</p>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">Who&apos;s using Family Ledger?</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">Who&apos;s using CHRS?</h1>
         <p className="text-sm text-slate-600 max-w-xl mx-auto">
           Tap your profile to check chores, grow your Vault savings, or explore the Learning Hub.
         </p>

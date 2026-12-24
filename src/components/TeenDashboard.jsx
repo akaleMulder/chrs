@@ -20,7 +20,7 @@ export default function TeenDashboard({ member, vacationMode, chores, transactio
               <div className="flex items-center gap-3">
                 <span className="text-3xl w-12 h-12 rounded-2xl bg-slate-800 flex items-center justify-center">{member.avatar}</span>
                 <div>
-                  <p className="text-xs font-mono-num text-[#00E676] uppercase tracking-wider">Teen Fintech · Age {member.age} · Code {member.kidCode}</p>
+                  <p className="text-xs font-mono-num text-[#00E676] uppercase tracking-wider">Teen Fintech · Age {member.age}</p>
                   <div className="flex items-center gap-2">
                     <h1 className="text-2xl font-bold">{member.name}&apos;s Account</h1>
                     {onUpdateProfileStyle && (

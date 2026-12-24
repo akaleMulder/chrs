@@ -1,10 +1,17 @@
 {
-  "name": "Family Ledger v2.1",
-  "short_name": "Family Ledger",
+  "name": "CHRS",
+  "short_name": "CHRS",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FFFDF9",
   "theme_color": "#10B981",
-  "description": "Kids' chore, allowance ($20/mo), and financial literacy tracker."
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "description": "Kids' chore, allowance, and financial literacy tracker."
 }

@@ -1,4 +1,5 @@
 import { Bell } from 'lucide-react';
+import ChrsLogo from './ChrsLogo';
 
 export default function TopBar({ activeView, isDark, unreadCount, onNav, onOpenShare, onOpenNotifs }) {
   const isKidMode = activeView === 'member';
@@ -15,14 +16,14 @@ export default function TopBar({ activeView, isDark, unreadCount, onNav, onOpenS
     <header className={`no-print sticky top-0 z-30 border-b backdrop-blur ${isDark ? 'bg-[#090D16]/95 border-slate-800 text-slate-100' : 'bg-white/95 border-slate-200 text-slate-900'}`}>
       <div className={`max-w-6xl mx-auto px-3 py-2.5 sm:px-4 sm:py-3 flex ${isKidMode ? 'flex-nowrap' : 'flex-wrap'} items-center justify-between gap-2`}>
         {isKidMode ? (
-          <div className="flex items-center gap-2 font-extrabold text-base tracking-tight select-none">
-            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 text-white flex items-center justify-center text-sm shadow-sm">FL</span>
-            <span>Family Ledger</span>
+          <div className="flex items-center gap-2 font-extrabold text-lg tracking-tight select-none">
+            <ChrsLogo size={32} className="shadow-sm rounded-[9px]" />
+            <span className="tracking-wider">CHRS</span>
           </div>
         ) : (
-          <button onClick={() => onNav('switcher')} className="flex items-center gap-2 font-extrabold text-base tracking-tight hover:opacity-80">
-            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 text-white flex items-center justify-center text-sm shadow-sm">FL</span>
-            <span>Family Ledger</span>
+          <button onClick={() => onNav('switcher')} className="flex items-center gap-2 font-extrabold text-lg tracking-tight hover:opacity-85 transition">
+            <ChrsLogo size={32} className="shadow-sm rounded-[9px]" />
+            <span className="tracking-wider">CHRS</span>
           </button>
         )}
         <div className="flex flex-wrap items-center gap-2">

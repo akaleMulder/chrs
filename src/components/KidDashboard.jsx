@@ -100,7 +100,7 @@ export default function KidDashboard({
               </button>
               <div className="min-w-0">
                 <p className="text-white/80 text-[10px] sm:text-xs font-semibold uppercase tracking-wide truncate">
-                  Age {member.age} · Code {member.kidCode}
+                  Age {member.age}
                 </p>
                 <h1 className="text-xl sm:text-2xl font-extrabold leading-tight truncate">Hi, {member.name}!</h1>
               </div>
@@ -515,7 +515,7 @@ export default function KidDashboard({
                   {member.avatar}
                 </button>
                 <div className="text-xs text-slate-500">
-                  <div className="font-semibold text-slate-800">Kid Login Code: <span className="font-mono-num">{member.kidCode}</span></div>
+                  <div className="text-[11px] text-slate-500">Ask a parent if you need your sign-in link or code.</div>
                   <button
                     onClick={() => { setShowProfileModal(false); setShowAvatarModal(true); }}
                     className="text-indigo-600 font-bold hover:underline"

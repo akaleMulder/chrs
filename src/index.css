@@ -11,10 +11,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+@page {
+  margin: 0.45in;
+}
+
 @media print {
   .no-print { display: none !important; }
   .print-only { display: block !important; }
-  body { background: #ffffff !important; color: #000000 !important; }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }
 
 .print-only { display: none; }

@@ -9,7 +9,7 @@ export default function Footer({ isDark, isKidMode, onOpenParent }) {
     <>
       <footer className={`no-print border-t py-4 px-4 text-xs ${isDark ? 'bg-[#090D16] border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'}`}>
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <span>Family Ledger · $20/Kid/Month Chore &amp; Allowance System</span>
+          <span>CHRS · Kids&apos; Chore &amp; Allowance Tracker</span>
           <div className="flex items-center gap-3">
             <span className="font-mono-num font-semibold">v{pkg.version}</span>
             <button onClick={() => setOpen(true)} className="underline hover:text-indigo-500 transition font-medium">
@@ -29,7 +29,7 @@ export default function Footer({ isDark, isKidMode, onOpenParent }) {
           <div onClick={(e) => e.stopPropagation()} className="bg-white text-slate-900 rounded-2xl shadow-2xl max-w-md w-full max-h-[85vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">Release Changelog</h3>
-              <button onClick={() => setOpen(false)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+              <button onClick={() => setOpen(false)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center">✕</button>
             </div>
             <div className="space-y-4">
               {CHANGELOG.map((release) => (

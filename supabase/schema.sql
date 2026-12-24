@@ -42,3 +42,6 @@ BEGIN
 EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
+
+-- Grant table privileges to anon/authenticated roles
+GRANT SELECT, INSERT, UPDATE ON public.family_ledger_state TO anon, authenticated;

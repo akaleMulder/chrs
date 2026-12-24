@@ -155,7 +155,7 @@ export default function SetupWizardModal({ initialFamilyName, initialTarget = 20
               Cancel
             </button>
             <button type="submit" className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">
-              Create Family Ledger
+              Create CHRS Family
             </button>
           </div>
         </form>

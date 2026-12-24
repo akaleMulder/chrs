@@ -1,5 +1,17 @@
 export const CHANGELOG = [
   {
+    version: '3.1.0',
+    date: '2026-12-24',
+    changes: [
+      'Rebranded app to CHRS with a custom geometric SVG logo and matching favicon/manifest.',
+      'Hid kids login codes across the app (Kid/Teen dashboards, Parent Hub overview, Kid Code prompt, Share modal with Show/Hide toggle, and Family & Settings password input).',
+      'Redesigned the printed Weekly Fridge Chore Chart (PDF) with CHRS logo, Week of line, per-kid rounded cards, weekly earning potential, frequency pills, crisp M-S checkboxes, bonus/total line, and zero kid codes.',
+      'Changed weekly chore max completions from a dropdown to a plain number input (default 1) in Add Chore, Assign Suggested Chore, and Edit Chore.',
+      'Hardened Parent Login PIN unlock (safe string compare, numeric mobile keypad, and clears kid session/hash on unlock).',
+      'Added explicit GRANT SELECT, INSERT, UPDATE statement to supabase/schema.sql.',
+    ],
+  },
+  {
     version: '3.0.2',
     date: '2026-12-23',
     changes: [

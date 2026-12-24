@@ -173,6 +173,7 @@ export default function ParentHub({
   const [sbUrlDraft, setSbUrlDraft] = useState(syncInfo?.source === 'local' ? (syncInfo?.url || '') : '');
   const [sbKeyDraft, setSbKeyDraft] = useState(syncInfo?.source === 'local' ? (syncInfo?.anonKey || '') : '');
   const [showSbForm, setShowSbForm] = useState(false);
+  const [revealedCodes, setRevealedCodes] = useState({});
 
   // New Chore Form
   const [showNewForm, setShowNewForm] = useState(true);
@@ -477,7 +478,7 @@ export default function ParentHub({
                     <span className="text-3xl">{m.avatar}</span>
                     <div>
                       <h3 className="font-bold text-slate-900">{m.name} (Age {m.age})</h3>
-                      <p className="text-xs text-slate-500">{m.ageGroup === 'teen' ? 'Teen Dark Fintech' : 'Kid Mode'} · Code {m.kidCode}</p>
+                      <p className="text-xs text-slate-500">{m.ageGroup === 'teen' ? 'Teen Dark Fintech' : 'Kid Mode'}</p>
                     </div>
                   </div>
                   <div className="flex gap-1.5">
@@ -1123,15 +1124,20 @@ export default function ParentHub({
                   <div className="flex flex-wrap items-center gap-3">
                     {frequency === 'Weekly' && (
                       <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-slate-600">Max / week:</span>
-                        <Select value={weeklyLimit} onChange={(e) => setWeeklyLimit(e.target.value)} wrapperClassName="w-36" className="py-1 text-xs font-semibold">
-                          <option value="1">1× / wk (Standard)</option>
-                          <option value="2">Up to 2× / wk</option>
-                          <option value="3">Up to 3× / wk</option>
-                          <option value="4">Up to 4× / wk</option>
-                          <option value="5">Up to 5× / wk</option>
-                          <option value="6">Up to 6× / wk</option>
-                        </Select>
+                        <label className="font-semibold text-slate-600">Times / week:</label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="14"
+                          step="1"
+                          value={weeklyLimit}
+                          onChange={(e) => setWeeklyLimit(e.target.value)}
+                          onBlur={() => {
+                            const n = parseInt(weeklyLimit, 10);
+                            setWeeklyLimit(String(isNaN(n) || n < 1 ? 1 : Math.min(14, n)));
+                          }}
+                          className="w-16 border border-slate-300 bg-white rounded-lg px-2 py-1 text-xs font-mono-num font-semibold text-center"
+                        />
                       </div>
                     )}
                     <label className="flex items-center gap-1.5 text-slate-600">
@@ -1500,8 +1506,17 @@ export default function ParentHub({
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-500 mb-1">Kid Code (4 digits)</label>
-                      <input value={m.kidCode} maxLength={4} onChange={(e) => onUpdateKid(m.id, { kidCode: e.target.value.replace(/\D/g, '') })} type="text" className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono-num" />
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-slate-500">Kid Code (4 digits)</label>
+                        <button
+                          type="button"
+                          onClick={() => setRevealedCodes((prev) => ({ ...prev, [m.id]: !prev[m.id] }))}
+                          className="text-[10px] font-semibold text-indigo-600 hover:underline"
+                        >
+                          {revealedCodes[m.id] ? 'Hide' : 'Show'}
+                        </button>
+                      </div>
+                      <input value={m.kidCode} maxLength={4} onChange={(e) => onUpdateKid(m.id, { kidCode: e.target.value.replace(/\D/g, '') })} type={revealedCodes[m.id] ? 'text' : 'password'} inputMode="numeric" className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-mono-num" />
                     </div>
                     <div>
                       <label className="block text-slate-500 mb-1">Monthly Target ($)</label>
@@ -1825,14 +1840,19 @@ export default function ParentHub({
               {catFreq === 'Weekly' && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Max Completions per Week</label>
-                  <Select value={catWeeklyLimit} onChange={(e) => setCatWeeklyLimit(e.target.value)}>
-                    <option value="1">1× / week (Standard)</option>
-                    <option value="2">Up to 2× / week</option>
-                    <option value="3">Up to 3× / week</option>
-                    <option value="4">Up to 4× / week</option>
-                    <option value="5">Up to 5× / week</option>
-                    <option value="6">Up to 6× / week</option>
-                  </Select>
+                  <input
+                    type="number"
+                    min="1"
+                    max="14"
+                    step="1"
+                    value={catWeeklyLimit}
+                    onChange={(e) => setCatWeeklyLimit(e.target.value)}
+                    onBlur={() => {
+                      const n = parseInt(catWeeklyLimit, 10);
+                      setCatWeeklyLimit(String(isNaN(n) || n < 1 ? 1 : Math.min(14, n)));
+                    }}
+                    className="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-sm font-mono-num"
+                  />
                 </div>
               )}
 
@@ -1967,14 +1987,19 @@ export default function ParentHub({
               {editFreq === 'Weekly' && (
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Max Completions per Week</label>
-                  <Select value={editWeeklyLimit} onChange={(e) => setEditWeeklyLimit(e.target.value)}>
-                    <option value="1">1× / week (Standard)</option>
-                    <option value="2">Up to 2× / week</option>
-                    <option value="3">Up to 3× / week</option>
-                    <option value="4">Up to 4× / week</option>
-                    <option value="5">Up to 5× / week</option>
-                    <option value="6">Up to 6× / week</option>
-                  </Select>
+                  <input
+                    type="number"
+                    min="1"
+                    max="14"
+                    step="1"
+                    value={editWeeklyLimit}
+                    onChange={(e) => setEditWeeklyLimit(e.target.value)}
+                    onBlur={() => {
+                      const n = parseInt(editWeeklyLimit, 10);
+                      setEditWeeklyLimit(String(isNaN(n) || n < 1 ? 1 : Math.min(14, n)));
+                    }}
+                    className="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-sm font-mono-num"
+                  />
                 </div>
               )}
               {state.members.length > 1 && (

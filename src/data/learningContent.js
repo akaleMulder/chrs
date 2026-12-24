@@ -200,7 +200,7 @@ Even cooler: **Compound Interest** means next week you earn interest on your ori
         },
         content: `**No, ATMs Don't Make Free Money!** Hundreds of years ago, people hid gold coins under floorboards or buried them in the backyard. If a thief found it—or you forgot which tree—it was gone!
 
-Today, banks are **digital fortresses**. They track every penny in a ledger (just like your Family Ledger!), keep your cash insured and safe, and lend extra money to builders and businesses.`,
+Today, banks are **digital fortresses**. They track every penny in a ledger (just like your CHRS tracker!), keep your cash insured and safe, and lend extra money to builders and businesses.`,
       },
     ],
   },

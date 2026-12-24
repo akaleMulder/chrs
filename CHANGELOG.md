@@ -1,3 +1,11 @@
+## v3.1.0 (2026-12-24)
+- Rebranded app to **CHRS** with a custom SVG logo (`ChrsLogo.jsx`), browser favicon (`public/favicon.svg`), and updated `manifest.json`.
+- **Hid kids' login codes openly on screen** across Kid/Teen dashboards, Parent Hub Overview, the Kid Code login prompt, Share Modal (added **Show / Hide** toggle), and Family & Settings (masked password input with **Show / Hide** toggle).
+- **Redesigned the printed Fridge Chore Chart (PDF)**: removed kid codes, added **CHRS** logo, **Week of** write-in line, per-kid rounded cards, weekly earning potential, frequency pills (`Daily`, `3×/wk`, `Wknd`, `⇄ Turn`), crisp Mon–Sun checkboxes, and a **Bonus / Total Earned** footer line.
+- Changed the weekly chore **Times / week** setting from a dropdown to a plain number input (default `1`) across Add Chore, Assign Suggested Chore, and Edit Chore.
+- Hardened **Parent Login** PIN unlock (safe string comparison, numeric mobile keypad, and clears remembered kid session/hash on unlock).
+- Added explicit `GRANT SELECT, INSERT, UPDATE` to `supabase/schema.sql`.
+
 ## v3.0.2 (2026-12-23)
 - **QA fix (overwrite guard):** Prevented a device whose initial Supabase pull fails from accidentally overwriting live cloud data on its next local edit.
 - **QA fix (new-phone share links):** Direct `#profile=` links (and remembered kid sessions) now jump straight into the kid's dashboard and lock **Parent Hub** as soon as the first Supabase pull finishes.

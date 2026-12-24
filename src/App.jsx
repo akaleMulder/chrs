@@ -23,6 +23,7 @@ import ParentHub from './components/ParentHub';
 import SuperAdmin from './components/SuperAdmin';
 import ShareModal from './components/ShareModal';
 import SetupWizardModal from './components/SetupWizardModal';
+import ChrsLogo from './components/ChrsLogo';
 
 const advanceRotation = (c, { resetWeekly = false } = {}) => {
   const weeklyPatch = resetWeekly ? { weeklyDone: 0 } : {};
@@ -1146,22 +1147,103 @@ export default function App() {
         </div>
       )}
 
-      {/* Print Sheet */}
-      <div className="print-only p-8 max-w-4xl mx-auto">
-        <h1 className="text-2xl font-extrabold mb-4">{state.familyName} — Weekly Fridge Chore Chart</h1>
-        {state.members.map((m) => (
-          <div key={m.id} className="mb-6 border border-slate-300 rounded-xl p-4">
-            <h2 className="text-lg font-bold mb-2">{m.avatar} {m.name} (Code: {m.kidCode})</h2>
-            <table className="w-full text-sm border-collapse">
-              <thead><tr className="border-b border-slate-300 text-left"><th className="py-1.5">Chore</th><th className="py-1.5">Reward</th><th className="py-1.5 text-center">M T W T F S S</th></tr></thead>
-              <tbody>
-                {state.chores.filter((c) => c.assignedTo === m.id).map((c) => (
-                  <tr key={c.id} className="border-b border-slate-200"><td className="py-2">{c.title}</td><td className="py-2 font-mono-num">{fmt(c.reward)}</td><td className="py-2 text-center tracking-widest">☐ ☐ ☐ ☐ ☐ ☐ ☐</td></tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Print Sheet — Fridge-Ready Weekly Chore Chart */}
+      <div className="print-only max-w-4xl mx-auto text-slate-900">
+        <div className="flex items-center justify-between border-b-2 border-slate-900 pb-3 mb-5">
+          <div className="flex items-center gap-3">
+            <ChrsLogo size={38} />
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight leading-tight">
+                {state.familyName} — Weekly Chore Chart
+              </h1>
+              <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">CHRS · Fridge Checklist</p>
+            </div>
           </div>
-        ))}
+          <div className="text-right text-xs text-slate-600">
+            <div className="font-semibold mb-1">Week of: _____________________</div>
+            <div className="text-[11px] text-slate-400">Check off each day you finish!</div>
+          </div>
+        </div>
+
+        <div className="space-y-5">
+          {state.members.map((m) => {
+            const myChores = state.chores.filter((c) => c.assignedTo === m.id || (Array.isArray(c.rotation) && c.rotation.includes(m.id)));
+            const weeklyPotential = myChores.reduce((sum, c) => {
+              const mult = c.frequency === 'Daily' ? 7 : c.frequency === 'Weekly' ? (c.weeklyLimit > 1 ? c.weeklyLimit : 1) : c.frequency === 'Weekend' ? 1 : 1;
+              return sum + (Number(c.reward) || 0) * mult;
+            }, 0);
+            return (
+              <div key={m.id} className="print-card border-2 border-slate-300 rounded-2xl overflow-hidden">
+                <div className="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl leading-none">{m.avatar}</span>
+                    <div>
+                      <h2 className="text-lg font-extrabold leading-tight">{m.name}</h2>
+                      <div className="text-[11px] text-slate-500 font-medium">{myChores.length} {myChores.length === 1 ? 'chore' : 'chores'} this week</div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Weekly Potential</div>
+                    <div className="text-base font-extrabold font-mono-num text-emerald-700">Up to {fmt(weeklyPotential)}</div>
+                  </div>
+                </div>
+
+                {myChores.length === 0 ? (
+                  <p className="text-xs text-slate-500 p-4 italic">No chores assigned yet.</p>
+                ) : (
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-300 text-slate-600 uppercase tracking-wider text-[10px]">
+                        <th className="py-2 pl-4 pr-2 text-left font-bold">Chore</th>
+                        <th className="py-2 px-2 text-right font-bold w-16">Pay</th>
+                        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                          <th key={i} className="py-2 px-1 text-center font-bold w-8">{d}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {myChores.map((c, idx) => {
+                        const freqLabel = c.frequency === 'Weekly' && c.weeklyLimit > 1
+                          ? `${c.weeklyLimit}×/wk`
+                          : c.frequency === 'Weekend'
+                            ? 'Wknd'
+                            : c.frequency;
+                        const isAlt = Array.isArray(c.rotation) && c.rotation.length > 1;
+                        return (
+                          <tr key={c.id} className={`border-b border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}`}>
+                            <td className="py-2.5 pl-4 pr-2">
+                              <span className="font-semibold text-slate-900">{c.title}</span>
+                              <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[9px] font-bold uppercase text-slate-600">{freqLabel}</span>
+                              {isAlt && (
+                                <span className="ml-1 inline-block px-1.5 py-0.5 rounded bg-purple-50 border border-purple-200 text-[9px] font-bold text-purple-700">⇄ Turn</span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-2 text-right font-mono-num font-bold text-slate-800">{fmt(c.reward)}</td>
+                            {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+                              <td key={d} className="py-2.5 px-1 text-center">
+                                <span className="inline-block w-4 h-4 rounded border-2 border-slate-400 align-middle" />
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+
+                <div className="bg-slate-50/70 px-4 py-2 flex items-center justify-between text-[11px] text-slate-600 border-t border-slate-200">
+                  <span>Bonus / Notes: ________________________________________</span>
+                  <span className="font-bold text-slate-800">Total Earned: $_________</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-5 flex items-center justify-between text-[10px] text-slate-400 border-t border-slate-200 pt-2">
+          <span>CHRS · Weekly Fridge Chore Chart</span>
+          <span>Printed {new Date().toLocaleDateString()}</span>
+        </div>
       </div>
 
       {modal === 'share' && <ShareModal members={state.members} onClose={() => setModal(null)} onToast={toast} />}
@@ -1182,8 +1264,8 @@ export default function App() {
             <p className="text-sm text-slate-600 mb-4">
               {state.parentPin === '1234' ? <>Enter your 4-digit Parent PIN (default: <code>1234</code>).</> : 'Enter your 4-digit Parent PIN.'}
             </p>
-            <input autoFocus type="password" maxLength={4} value={inputVal} onChange={(e) => setInputVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && inputVal === state.parentPin) { setParentUnlocked(true); setActiveView('parent'); setModal(null); } }} className="w-full text-center text-2xl tracking-[0.5em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4" />
-            <button onClick={() => { if (inputVal === state.parentPin) { setParentUnlocked(true); setActiveView('parent'); setModal(null); } else { toast('Incorrect PIN.', 'rose'); } }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl">Unlock Parent Hub</button>
+            <input autoFocus type="password" inputMode="numeric" maxLength={4} value={inputVal} onChange={(e) => setInputVal(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') { if (String(inputVal).trim() === String(state.parentPin ?? '1234').trim()) { clearSessionMemberId(); if (window.location.hash) { window.history.replaceState(null, '', window.location.pathname + window.location.search); } setParentUnlocked(true); setActiveView('parent'); setModal(null); } else { toast('Incorrect PIN.', 'rose'); } } }} className="w-full text-center text-2xl tracking-[0.5em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4" />
+            <button onClick={() => { if (String(inputVal).trim() === String(state.parentPin ?? '1234').trim()) { clearSessionMemberId(); if (window.location.hash) { window.history.replaceState(null, '', window.location.pathname + window.location.search); } setParentUnlocked(true); setActiveView('parent'); setModal(null); } else { toast('Incorrect PIN.', 'rose'); } }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl">Unlock Parent Hub</button>
           </div>
         </div>
       )}
@@ -1193,9 +1275,7 @@ export default function App() {
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
             <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-bold">Enter 4-Digit Kid Code</h3><button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button></div>
             <p className="text-sm text-slate-600 mb-4">
-              {state.members.map((m, idx) => (
-                <span key={m.id}>{idx > 0 ? ' · ' : ''}{m.name}: <code>{m.kidCode}</code></span>
-              ))}
+              Ask a parent for your 4-digit code to open your dashboard.
             </p>
             <input autoFocus type="text" maxLength={4} value={inputVal} onChange={(e) => setInputVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submitKidCode(); }} className="w-full text-center text-2xl tracking-[0.4em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4" />
             <button onClick={submitKidCode} className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl">Open My Dashboard</button>
