@@ -1,5 +1,22 @@
 export const CHANGELOG = [
   {
+    version: '3.0.2',
+    date: '2026-12-23',
+    changes: [
+      'QA fix: prevented a device with a failed initial Supabase pull from accidentally overwriting live cloud data.',
+      'QA fix: direct #profile= share links opened on a brand-new phone now automatically jump into the kid dashboard (and lock Parent Hub) as soon as Supabase loads.',
+      'QA fix: made supabase/schema.sql 100% idempotent if re-run in the SQL Editor.',
+    ],
+  },
+  {
+    version: '3.0.1',
+    date: '2026-12-23',
+    changes: [
+      'Added full support for Supabase new publishable keys (sb_publishable_...): only sends Authorization: Bearer for legacy JWT anon keys.',
+      'Updated Cloud Sync setup copy to reference the Connect dialog and Settings → API Keys.',
+    ],
+  },
+  {
     version: '3.0.0',
     date: '2026-12-23',
     changes: [

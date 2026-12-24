@@ -1,3 +1,12 @@
+## v3.0.2 (2026-12-23)
+- **QA fix (overwrite guard):** Prevented a device whose initial Supabase pull fails from accidentally overwriting live cloud data on its next local edit.
+- **QA fix (new-phone share links):** Direct `#profile=` links (and remembered kid sessions) now jump straight into the kid's dashboard and lock **Parent Hub** as soon as the first Supabase pull finishes.
+- **QA fix (SQL idempotency):** Wrapped the `supabase_realtime` publication statement in `supabase/schema.sql` so re-running the script never throws a duplicate error.
+
+## v3.0.1 (2026-12-23)
+- Added full support for Supabase's new **publishable keys** (`sb_publishable_...`): the REST client now sends them only in the `apikey` header (keeping `Authorization: Bearer` only for legacy `eyJ...` JWT anon keys).
+- Updated Cloud Sync setup text in **Parent Hub** to point to the **Connect** dialog and **Settings → API Keys**.
+
 ## v3.0.0 (2026-12-23)
 - Connected **Supabase Cloud Sync** (zero-dependency REST API) so chores, balances, goals, and requests stay synced across parent and kid devices automatically (auto-pull on launch/focus + every 15s, debounced auto-push on edits).
 - Added **Cloud Sync (Supabase)** card in **Parent Hub → Family & Settings** with live status badge, **Pull Latest**, **Push This Device**, and optional in-browser Project URL / Anon Key setup alongside GitHub Pages Secrets.

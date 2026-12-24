@@ -1637,7 +1637,7 @@ export default function ParentHub({
             {showSbForm && syncInfo?.source !== 'env' && (
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                 <p className="text-xs text-slate-600">
-                  Run <code>supabase/schema.sql</code> in your Supabase SQL Editor, then paste your Project URL and Anon Key below (from <strong>Project Settings → API</strong>).
+                  Run <code>supabase/schema.sql</code> in your Supabase SQL Editor, then paste your Project URL and Anon Key below (from <strong>Connect</strong> dialog or <strong>Settings → API Keys</strong>).
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
@@ -1651,12 +1651,12 @@ export default function ParentHub({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Supabase Anon (Public) Key</label>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Supabase Publishable Key (or legacy anon)</label>
                     <input
                       value={sbKeyDraft}
                       onChange={(e) => setSbKeyDraft(e.target.value)}
                       type="password"
-                      placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                      placeholder="sb_publishable_... (or eyJ...)"
                       className="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-mono-num"
                     />
                   </div>

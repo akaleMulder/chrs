@@ -54,12 +54,17 @@ export function clearSupabaseConfig() {
   }
 }
 
-function getHeaders(anonKey) {
-  return {
-    apikey: anonKey,
-    Authorization: `Bearer ${anonKey}`,
+function getHeaders(apiKey) {
+  const headers = {
+    apikey: apiKey,
     'Content-Type': 'application/json',
   };
+  // Legacy anon keys are JWTs (start with 'eyJ'); new sb_publishable_ keys are NOT JWTs
+  // and should only be sent in the apikey header.
+  if (apiKey.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+  return headers;
 }
 
 export async function fetchRemoteState() {

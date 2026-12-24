@@ -98,10 +98,24 @@ export default function App() {
       }
       const isNewer = force || !lastRemoteUpdatedAtRef.current || remote.updatedAt !== lastRemoteUpdatedAtRef.current;
       if (isNewer && remote.data && typeof remote.data === 'object') {
+        const merged = { ...getDefaultState(), ...remote.data };
         lastRemoteUpdatedAtRef.current = remote.updatedAt;
         isApplyingRemoteRef.current = true;
-        setState({ ...getDefaultState(), ...remote.data });
+        setState(merged);
         setTimeout(() => { isApplyingRemoteRef.current = false; }, 100);
+
+        // If a kid opened a #profile= link (or has a remembered session) on a fresh phone,
+        // switch directly into their profile once Supabase delivers the real member list.
+        const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
+        const targetId = hash.startsWith('#profile=')
+          ? hash.replace('#profile=', '').trim()
+          : loadSessionMemberId();
+        if (targetId && Array.isArray(merged.members) && merged.members.some((m) => m.id === targetId)) {
+          saveSessionMemberId(targetId);
+          setActiveMemberId(targetId);
+          setActiveView('member');
+          setParentUnlocked(false);
+        }
       }
       setLastSyncedAt(remote.updatedAt);
       setSyncStatus('synced');
@@ -110,7 +124,8 @@ export default function App() {
     } catch (err) {
       setSyncStatus('error');
       setSyncError(err?.message || 'Unable to sync with Supabase');
-      initialPullDoneRef.current = true;
+      // Do NOT mark initialPullDoneRef true on failure — prevents a stale/empty
+      // device from overwriting live cloud data on the next local edit.
     }
   }, []);
 
@@ -128,6 +143,7 @@ export default function App() {
       }
       setSyncStatus('synced');
       setSyncError('');
+      initialPullDoneRef.current = true;
     } catch (err) {
       setSyncStatus('error');
       setSyncError(err?.message || 'Unable to push to Supabase');

@@ -36,4 +36,9 @@ CREATE POLICY "Allow family ledger update"
   WITH CHECK (id = 'main');
 
 -- Optional: enable Realtime broadcasts (app also polls automatically when visible)
-ALTER PUBLICATION supabase_realtime ADD TABLE public.family_ledger_state;
+DO $$
+BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.family_ledger_state;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
