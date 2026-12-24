@@ -703,10 +703,11 @@ export default function App() {
                   members: prev.members.map((x) => {
                     if (x.id !== memberId) return x;
                     const prevRes = x.lessonResults?.[lessonId] || {};
+                    if (prevRes.passed || alreadyDone) return x;
                     const nextAttempts = (prevRes.attempts || 0) + 1;
                     return {
                       ...x,
-                      completedLessons: alreadyDone ? (x.completedLessons || []) : [...(x.completedLessons || []), lessonId],
+                      completedLessons: [...(x.completedLessons || []), lessonId],
                       lessonResults: {
                         ...(x.lessonResults || {}),
                         [lessonId]: {
@@ -730,6 +731,7 @@ export default function App() {
                   members: prev.members.map((x) => {
                     if (x.id !== memberId) return x;
                     const prevRes = x.lessonResults?.[lessonId] || {};
+                    if (prevRes.passed || (x.completedLessons || []).includes(lessonId)) return x;
                     return {
                       ...x,
                       lessonResults: {
@@ -1251,7 +1253,8 @@ export default function App() {
             const myChores = state.chores.filter((c) => c.assignedTo === m.id || (Array.isArray(c.rotation) && c.rotation.includes(m.id)));
             const weeklyPotential = myChores.reduce((sum, c) => {
               const mult = c.frequency === 'Daily' ? 7 : c.frequency === 'Weekly' ? (c.weeklyLimit > 1 ? c.weeklyLimit : 1) : c.frequency === 'Weekend' ? 1 : 1;
-              return sum + (Number(c.reward) || 0) * mult;
+              const share = Array.isArray(c.rotation) && c.rotation.length > 1 ? 1 / c.rotation.length : 1;
+              return sum + (Number(c.reward) || 0) * mult * share;
             }, 0);
             return (
               <div key={m.id} className="print-card border-2 border-slate-300 rounded-2xl overflow-hidden">

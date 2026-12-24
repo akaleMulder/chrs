@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '3.4.1',
+    date: '2026-12-24',
+    changes: [
+      'QA fix: added Night Mode contrast overrides for .bg-slate-200, .bg-indigo-100, .bg-emerald-100, .bg-amber-100, .bg-rose-100, .bg-orange-100, and .bg-white/90/.bg-white/80.',
+      'QA fix: stopped incrementing quiz attempt counts when kids revisit an already-passed Learning Hub lesson.',
+      'QA fix: divided alternating chore rewards evenly across rotating kids in the printed PDF Weekly Potential total.',
+    ],
+  },
+  {
     version: '3.4.0',
     date: '2026-12-24',
     changes: [

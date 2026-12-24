@@ -1,3 +1,8 @@
+## v3.4.1 (2026-12-24)
+- **QA fix (Night Mode contrast):** Added `.chrs-dark` overrides for `.bg-slate-200`, `.bg-indigo-100`, `.bg-emerald-100`, `.bg-amber-100`, `.bg-rose-100`, `.bg-orange-100`, and `.bg-white/90` / `.bg-white/80` so all pills, payout rows, and hover states stay crisp in Night Mode.
+- **QA fix (quiz attempts):** Stopped incrementing `attempts` once a lesson is already marked `passed` so kids can review articles without inflating their try count.
+- **QA fix (print chart totals):** Divided alternating chore rewards evenly (`1 / rotation.length`) in each child's printed PDF **Weekly Potential** total.
+
 ## v3.4.0 (2026-12-24)
 - Added a **playful Day / Night (`☀️` / `🌙✨`) dark mode toggle** pill in the top bar (visible in both Kid Mode and Parent Hub, remembered per device via `localStorage`).
 - Added cozy midnight-slate **Night Mode** styling across all cards, inputs, modals, and tabs while preserving colorful kid themes, bright-white scannable QR codes, and crisp light-mode printed PDF charts.
