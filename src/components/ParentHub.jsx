@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHORE_CATALOG } from '../data/choreCatalog';
 import { LEARNING_GROUPS } from '../data/learningContent';
 import { fmt } from '../utils/qr';
@@ -176,6 +176,12 @@ export default function ParentHub({
   const [showSbForm, setShowSbForm] = useState(false);
   const [revealedCodes, setRevealedCodes] = useState({});
   const [rateDraft, setRateDraft] = useState(String(state.weeklyInterestRate ?? 2));
+  const rateInputRef = useRef(null);
+  useEffect(() => {
+    if (document.activeElement !== rateInputRef.current) {
+      setRateDraft(String(state.weeklyInterestRate ?? 0));
+    }
+  }, [state.weeklyInterestRate]);
   const [learningKidFilter, setLearningKidFilter] = useState('all');
 
   // New Chore Form
@@ -210,8 +216,6 @@ export default function ParentHub({
   const [planRate, setPlanRate] = useState('10');
   const [planDays, setPlanDays] = useState('14');
   const [planMin, setPlanMin] = useState('5');
-  const [simStart, setSimStart] = useState('20');
-  const [simWeekly, setSimWeekly] = useState('5');
 
   const [newKidName, setNewKidName] = useState('');
   const [newKidAge, setNewKidAge] = useState('10');
@@ -362,7 +366,14 @@ export default function ParentHub({
   }, [catalogSearch]);
 
   const todayIso = new Date().toISOString().slice(0, 10);
-  const maturedInvs = activeInvs.filter((inv) => inv.maturityDate && inv.maturityDate <= todayIso);
+  const isInvestmentMatured = (inv) => {
+    if (inv.maturityIso) return inv.maturityIso <= todayIso;
+    if (!inv.maturityDate) return false;
+    const parsed = new Date(inv.maturityDate);
+    if (isNaN(parsed.getTime())) return false;
+    return parsed.toISOString().slice(0, 10) <= todayIso;
+  };
+  const maturedInvs = activeInvs.filter(isInvestmentMatured);
   const totalApprovalsCount =
     pending.length + pendingCash.length + pendingSuggestions.length + pendingGoalReqs.length + maturedInvs.length;
 
@@ -377,18 +388,7 @@ export default function ParentHub({
     { id: 'kids', label: 'Family & Settings' },
   ];
 
-  const simCalc = useMemo(() => {
-    const start = Math.max(0, parseFloat(simStart) || 0);
-    const weeklyAdd = Math.max(0, parseFloat(simWeekly) || 0);
-    const r = Math.max(0, Number(state.weeklyInterestRate) || 0) / 100;
-    let bal = start;
-    for (let w = 0; w < 12; w += 1) {
-      bal = (bal + weeklyAdd) * (1 + r);
-    }
-    const contributed = start + weeklyAdd * 12;
-    const interest = Math.max(0, bal - contributed);
-    return { total: bal, contributed, interest };
-  }, [simStart, simWeekly, state.weeklyInterestRate]);
+
 
   const totalVaultAndGoals = useMemo(
     () =>
@@ -1333,6 +1333,7 @@ export default function ParentHub({
                       setRateDraft(String(clamped));
                     }
                   }}
+                  ref={rateInputRef}
                   placeholder="e.g. 2"
                   className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num mb-3"
                 />
@@ -1541,15 +1542,27 @@ export default function ParentHub({
                         <div className="flex flex-wrap gap-1.5 shrink-0">
                           {kidsToShow.map((m) => {
                             const isDone = (m.completedLessons || []).includes(item.id);
-                            const completedAt = m.lessonResults?.[item.id]?.completedAt;
+                            const res = m.lessonResults?.[item.id];
+                            const completedAt = res?.completedAt;
+                            const attempts = res?.attempts || 0;
+                            const triesLabel = attempts > 0 ? ` · ${attempts} ${attempts === 1 ? 'try' : 'tries'}` : '';
+                            const statusText = isDone
+                              ? `✓ Passed${triesLabel}${completedAt ? ` (${completedAt})` : ''}`
+                              : attempts > 0
+                                ? `In progress${triesLabel}`
+                                : 'Not read';
                             return (
                               <span
                                 key={m.id}
                                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                                  isDone ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'
+                                  isDone
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : attempts > 0
+                                      ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                      : 'bg-slate-100 text-slate-500 border border-slate-200'
                                 }`}
                               >
-                                {m.avatar} {m.name}: {isDone ? `✓ Passed${completedAt ? ` (${completedAt})` : ''}` : 'Not read'}
+                                {m.avatar} {m.name}: {statusText}
                               </span>
                             );
                           })}

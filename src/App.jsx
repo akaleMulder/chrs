@@ -623,7 +623,7 @@ export default function App() {
                 setState((prev) => ({
                   ...prev,
                   members: prev.members.map((x) => (x.id === memberId ? { ...x, balance: +(x.balance - amt).toFixed(2) } : x)),
-                  investments: [{ id: `inv-${Date.now()}`, kidId: memberId, planTitle: plan.title, principal: amt, interestAmount: profit, maturityDate: mat.toLocaleDateString(), status: 'active' }, ...prev.investments],
+                  investments: [{ id: `inv-${Date.now()}`, kidId: memberId, planTitle: plan.title, principal: amt, interestAmount: profit, maturityDate: mat.toLocaleDateString(), maturityIso: mat.toISOString().slice(0, 10), status: 'active' }, ...prev.investments],
                   transactions: [{ id: `t-${Date.now()}`, memberId, type: 'investment', amount: -amt, note: `Invested in ${plan.title}`, date: 'Just now' }, ...prev.transactions],
                 }));
                 fire();
@@ -653,25 +653,53 @@ export default function App() {
               onCompleteLesson={(memberId, lessonId, lessonTitle) => {
                 const m = state.members.find((x) => x.id === memberId);
                 const existing = m?.completedLessons || [];
-                if (existing.includes(lessonId)) return;
+                const alreadyDone = existing.includes(lessonId);
                 const today = new Date().toLocaleDateString();
                 setState((prev) => ({
                   ...prev,
-                  members: prev.members.map((x) =>
-                    x.id === memberId
-                      ? {
-                          ...x,
-                          completedLessons: [...(x.completedLessons || []), lessonId],
-                          lessonResults: {
-                            ...(x.lessonResults || {}),
-                            [lessonId]: { passed: true, completedAt: today },
-                          },
-                        }
-                      : x
-                  ),
+                  members: prev.members.map((x) => {
+                    if (x.id !== memberId) return x;
+                    const prevRes = x.lessonResults?.[lessonId] || {};
+                    const nextAttempts = (prevRes.attempts || 0) + 1;
+                    return {
+                      ...x,
+                      completedLessons: alreadyDone ? (x.completedLessons || []) : [...(x.completedLessons || []), lessonId],
+                      lessonResults: {
+                        ...(x.lessonResults || {}),
+                        [lessonId]: {
+                          passed: true,
+                          completedAt: prevRes.completedAt || today,
+                          attempts: nextAttempts,
+                        },
+                      },
+                    };
+                  }),
                 }));
-                fire();
-                toast(`Mastered "${lessonTitle}"!`, 'emerald');
+                if (!alreadyDone) {
+                  fire();
+                  toast(`Mastered "${lessonTitle}"!`, 'emerald');
+                }
+              }}
+              onQuizAttempt={(memberId, lessonId, isCorrect) => {
+                if (isCorrect) return; // handled by onCompleteLesson
+                setState((prev) => ({
+                  ...prev,
+                  members: prev.members.map((x) => {
+                    if (x.id !== memberId) return x;
+                    const prevRes = x.lessonResults?.[lessonId] || {};
+                    return {
+                      ...x,
+                      lessonResults: {
+                        ...(x.lessonResults || {}),
+                        [lessonId]: {
+                          ...prevRes,
+                          passed: Boolean(prevRes.passed),
+                          attempts: (prevRes.attempts || 0) + 1,
+                        },
+                      },
+                    };
+                  }),
+                }));
               }}
             />
           )

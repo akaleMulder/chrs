@@ -44,6 +44,7 @@ export default function KidDashboard({
   onCancelCashOut,
   onUpdateProfileStyle,
   onCompleteLesson,
+  onQuizAttempt,
 }) {
   const [tab, setTab] = useState('earn');
   const [tipIdx, setTipIdx] = useState(() => Math.floor(Math.random() * MONEY_TIPS.length));
@@ -493,6 +494,7 @@ export default function KidDashboard({
           <LearningHub
             completedLessons={member.completedLessons || []}
             onCompleteLesson={(lessonId, lessonTitle) => onCompleteLesson(member.id, lessonId, lessonTitle)}
+            onQuizAttempt={(lessonId, isCorrect) => onQuizAttempt?.(member.id, lessonId, isCorrect)}
           />
         )}
       </div>

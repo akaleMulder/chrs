@@ -1,3 +1,9 @@
+## v3.2.1 (2026-12-24)
+- **QA fix (CD maturity check):** Stored ISO `maturityIso` on new investments and updated **Approvals** to parse legacy `maturityDate` strings properly instead of comparing alphabetically.
+- **QA fix (dead code):** Removed unused `simStart`, `simWeekly`, and `simCalc` simulator code from `ParentHub.jsx`.
+- **QA fix (interest rate sync):** Synced `rateDraft` automatically when `weeklyInterestRate` updates remotely from Supabase (without interrupting active typing).
+- **Quiz attempt tracking:** Recorded each quiz try in `LearningHub` and displayed attempt counts and `In progress` badges in **Parent Hub → Learning**.
+
 ## v3.2.0 (2026-12-24)
 - Fixed **Weekly Interest Rate** editing so clearing the box doesn't force `0`—you can now type integers or decimals cleanly.
 - Replaced the **12-Week Compound Simulator** with **This Week's Payout Preview** showing each child's actual Vault + Goals balance, exact payout, and new total at the current rate.

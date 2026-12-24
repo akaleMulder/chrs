@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LEARNING_GROUPS } from '../data/learningContent';
 
-export default function LearningHub({ completedLessons = [], onCompleteLesson }) {
+export default function LearningHub({ completedLessons = [], onCompleteLesson, onQuizAttempt }) {
   const [selectedLesson, setSelectedLesson] = useState(null);
   const [showVideo, setShowVideo] = useState(false);
   const [pickedOpt, setPickedOpt] = useState(null);
@@ -26,8 +26,12 @@ export default function LearningHub({ completedLessons = [], onCompleteLesson })
 
   const handleAnswer = (idx) => {
     setPickedOpt(idx);
-    if (selectedLesson?.quiz && idx === selectedLesson.quiz.answerIdx) {
+    if (!selectedLesson?.quiz) return;
+    const isCorrect = idx === selectedLesson.quiz.answerIdx;
+    if (isCorrect) {
       onCompleteLesson?.(selectedLesson.id, selectedLesson.title);
+    } else {
+      onQuizAttempt?.(selectedLesson.id, false);
     }
   };
 

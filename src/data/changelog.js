@@ -1,5 +1,15 @@
 export const CHANGELOG = [
   {
+    version: '3.2.1',
+    date: '2026-12-24',
+    changes: [
+      'QA fix: saved ISO maturityIso on new CDs and updated Approvals maturity check to parse dates properly (fixing US-locale string comparison bug).',
+      'QA fix: removed unused simStart, simWeekly, and simCalc simulator code from ParentHub.',
+      'QA fix: synced Weekly Interest Rate draft field when updated remotely via Supabase (without interrupting typing).',
+      'Added quiz attempt tracking in Learning Hub and displayed try counts + In progress status in Parent Hub -> Learning.',
+    ],
+  },
+  {
     version: '3.2.0',
     date: '2026-12-24',
     changes: [
