@@ -1,3 +1,7 @@
+## v3.6.0 (2026-12-24)
+- **Redesigned PDF (`src/components/PrintableChart.jsx`):** Rebuilt from scratch with crisp, print-safe inline styling so it looks like a polished fridge worksheet in both color and B&W—even when printing from Night Mode.
+- Includes a gradient accent bar, clean **Week Of** box, 4-card estimates KPI row (**Est. Weekly**, **Est. Monthly**, **Family Vault**, **Active Chores**), soft color-coded kid cards with framed scannable QR codes (no kid codes printed), breathable **Mon–Sun** checkboxes, **Bonus / Notes & Total Earned** box, and **3 styled Mini Money Lessons** cards.
+
 ## v3.5.1 (2026-12-24)
 - **Fixed Night Mode:** Applied the `chrs-dark` class to both the root app container and `document.body` so the entire page (cards, tabs, inputs, modals, and background) switches to Night Mode—not just the header and footer.
 

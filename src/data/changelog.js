@@ -1,5 +1,13 @@
 export const CHANGELOG = [
   {
+    version: '3.6.0',
+    date: '2026-12-24',
+    changes: [
+      'Completely redesigned the printed PDF (PrintableChart.jsx) with print-safe inline styling that looks crisp even when printing from Night Mode.',
+      'Added a top emerald-to-indigo gradient bar, clean Week Of write-in box, 4 colored-top KPI estimate cards, soft pastel per-kid header bands, framed scannable pairing QR codes, spaced Mon-Sun checkboxes, Bonus/Total box, and 3 styled Mini Money Lessons cards.',
+    ],
+  },
+  {
     version: '3.5.1',
     date: '2026-12-24',
     changes: [
