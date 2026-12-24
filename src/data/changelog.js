@@ -1,5 +1,15 @@
 export const CHANGELOG = [
   {
+    version: '3.3.0',
+    date: '2026-12-24',
+    changes: [
+      'Replaced placeholder QR pattern with real, scannable QR codes (qrcode library) for instant scanning on phones and crisp printing.',
+      'Added PIN-protected Device Pairing links (#pair=<id>): scanning a kid QR code asks for their 4-digit PIN before pairing and remembering that device.',
+      'Added each kid scannable pairing QR code right onto their printed Weekly Fridge Chore Chart (PDF) with zero codes printed.',
+      'Updated Share with Kids modal with real QR codes and a toggle between PIN Pairing Link (default) and Instant Link (no PIN).',
+    ],
+  },
+  {
     version: '3.2.1',
     date: '2026-12-24',
     changes: [

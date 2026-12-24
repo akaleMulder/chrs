@@ -1,3 +1,9 @@
+## v3.3.0 (2026-12-24)
+- Replaced the placeholder QR pattern with **real, scannable QR codes** powered by the `qrcode` package (`src/components/QrCode.jsx`).
+- Added **PIN-protected Device Pairing** (`#pair=<id>`): scanning a child's QR code opens a friendly welcome screen asking for their 4-digit PIN, then pairs that device and remembers their dashboard automatically (works on brand-new phones after Supabase loads!).
+- Added each child's **scannable pairing QR code** onto their card on the **printed Weekly Fridge Chore Chart (PDF)**—still zero kid codes printed.
+- Updated **Share with Kids** with real QR codes and a toggle between **🔒 PIN Pairing Link** (default) and **⚡ Instant Link (No PIN)**.
+
 ## v3.2.1 (2026-12-24)
 - **QA fix (CD maturity check):** Stored ISO `maturityIso` on new investments and updated **Approvals** to parse legacy `maturityDate` strings properly instead of comparing alphabetically.
 - **QA fix (dead code):** Removed unused `simStart`, `simWeekly`, and `simCalc` simulator code from `ParentHub.jsx`.

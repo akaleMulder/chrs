@@ -24,6 +24,7 @@ import SuperAdmin from './components/SuperAdmin';
 import ShareModal from './components/ShareModal';
 import SetupWizardModal from './components/SetupWizardModal';
 import ChrsLogo from './components/ChrsLogo';
+import QrCode from './components/QrCode';
 
 const advanceRotation = (c, { resetWeekly = false } = {}) => {
   const weeklyPatch = resetWeekly ? { weeklyDone: 0 } : {};
@@ -44,8 +45,16 @@ const advanceRotation = (c, { resetWeekly = false } = {}) => {
 
 export default function App() {
   const [state, setState] = useState(loadState);
+  const [initialPairId] = useState(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
+    if (hash.startsWith('#pair=')) {
+      return hash.replace('#pair=', '').trim();
+    }
+    return null;
+  });
   const [initialSessionId] = useState(() => {
     const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
+    if (hash.startsWith('#pair=')) return null;
     if (hash.startsWith('#profile=')) {
       return hash.replace('#profile=', '').trim();
     }
@@ -56,13 +65,14 @@ export default function App() {
   );
   const [activeView, setActiveView] = useState(hasValidInitialMember ? 'member' : 'parent');
   const [activeMemberId, setActiveMemberId] = useState(hasValidInitialMember ? initialSessionId : null);
-  const [parentUnlocked, setParentUnlocked] = useState(!hasValidInitialMember);
+  const [parentUnlocked, setParentUnlocked] = useState(!hasValidInitialMember && !initialPairId);
   const [undoData, setUndoData] = useState(null);
 
   const [modal, setModal] = useState(null);
   const [modalCtx, setModalCtx] = useState(null);
   const [inputVal, setInputVal] = useState('');
   const [proofUrl, setProofUrl] = useState(null);
+  const [pairError, setPairError] = useState('');
   const [toasts, setToasts] = useState([]);
   const [syncTick, setSyncTick] = useState(0);
   const [syncStatus, setSyncStatus] = useState(() => (getSupabaseConfig().source !== 'none' ? 'syncing' : 'local'));
@@ -108,14 +118,27 @@ export default function App() {
         // If a kid opened a #profile= link (or has a remembered session) on a fresh phone,
         // switch directly into their profile once Supabase delivers the real member list.
         const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
-        const targetId = hash.startsWith('#profile=')
-          ? hash.replace('#profile=', '').trim()
-          : loadSessionMemberId();
-        if (targetId && Array.isArray(merged.members) && merged.members.some((m) => m.id === targetId)) {
-          saveSessionMemberId(targetId);
-          setActiveMemberId(targetId);
-          setActiveView('member');
-          setParentUnlocked(false);
+        if (hash.startsWith('#pair=')) {
+          const pairId = hash.replace('#pair=', '').trim();
+          const pairMember = Array.isArray(merged.members) ? merged.members.find((m) => m.id === pairId) : null;
+          if (pairMember) {
+            setParentUnlocked(false);
+            setActiveView('switcher');
+            setModalCtx(pairMember);
+            setInputVal('');
+            setPairError('');
+            setModal('pair');
+          }
+        } else {
+          const targetId = hash.startsWith('#profile=')
+            ? hash.replace('#profile=', '').trim()
+            : loadSessionMemberId();
+          if (targetId && Array.isArray(merged.members) && merged.members.some((m) => m.id === targetId)) {
+            saveSessionMemberId(targetId);
+            setActiveMemberId(targetId);
+            setActiveView('member');
+            setParentUnlocked(false);
+          }
         }
       }
       setLastSyncedAt(remote.updatedAt);
@@ -202,6 +225,19 @@ export default function App() {
   useEffect(() => {
     const syncHash = () => {
       const hash = window.location.hash || '';
+      if (hash.startsWith('#pair=')) {
+        const pairId = hash.replace('#pair=', '').trim();
+        const pairMember = state.members.find((m) => m.id === pairId);
+        if (pairMember) {
+          setParentUnlocked(false);
+          setActiveView('switcher');
+          setModalCtx(pairMember);
+          setInputVal('');
+          setPairError('');
+          setModal('pair');
+        }
+        return;
+      }
       if (hash.startsWith('#profile=')) {
         const id = hash.replace('#profile=', '').trim();
         if (state.members.some((m) => m.id === id)) {
@@ -1220,9 +1256,17 @@ export default function App() {
                       <div className="text-[11px] text-slate-500 font-medium">{myChores.length} {myChores.length === 1 ? 'chore' : 'chores'} this week</div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Weekly Potential</div>
-                    <div className="text-base font-extrabold font-mono-num text-emerald-700">Up to {fmt(weeklyPotential)}</div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">Weekly Potential</div>
+                      <div className="text-base font-extrabold font-mono-num text-emerald-700">Up to {fmt(weeklyPotential)}</div>
+                      <div className="text-[9px] text-slate-500 mt-0.5">Scan QR + enter your PIN</div>
+                    </div>
+                    <QrCode
+                      value={`${typeof window !== 'undefined' ? window.location.href.split('#')[0] : ''}#pair=${m.id}`}
+                      size={56}
+                      alt={`${m.name} pairing QR code`}
+                    />
                   </div>
                 </div>
 
@@ -1304,6 +1348,74 @@ export default function App() {
             </p>
             <input autoFocus type="password" inputMode="numeric" maxLength={4} value={inputVal} onChange={(e) => setInputVal(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') { if (String(inputVal).trim() === String(state.parentPin ?? '1234').trim()) { clearSessionMemberId(); if (window.location.hash) { window.history.replaceState(null, '', window.location.pathname + window.location.search); } setParentUnlocked(true); setActiveView('parent'); setModal(null); } else { toast('Incorrect PIN.', 'rose'); } } }} className="w-full text-center text-2xl tracking-[0.5em] font-mono-num border border-slate-300 rounded-xl py-3 mb-4" />
             <button onClick={() => { if (String(inputVal).trim() === String(state.parentPin ?? '1234').trim()) { clearSessionMemberId(); if (window.location.hash) { window.history.replaceState(null, '', window.location.pathname + window.location.search); } setParentUnlocked(true); setActiveView('parent'); setModal(null); } else { toast('Incorrect PIN.', 'rose'); } }} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl">Unlock Parent Hub</button>
+          </div>
+        </div>
+      )}
+
+      {modal === 'pair' && modalCtx && (
+        <div onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <ChrsLogo size={26} />
+                <span className="font-extrabold text-sm tracking-wider text-slate-800">CHRS</span>
+              </div>
+              <button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div className="text-5xl mb-2">{modalCtx.avatar}</div>
+            <h3 className="text-xl font-extrabold text-slate-900 mb-1">Welcome, {modalCtx.name}!</h3>
+            <p className="text-xs text-slate-500 mb-4">Enter your 4-digit PIN to pair this device and open your dashboard.</p>
+            <input
+              autoFocus
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              value={inputVal}
+              onChange={(e) => {
+                setInputVal(e.target.value.replace(/\D/g, ''));
+                setPairError('');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  if (String(inputVal).trim() === String(modalCtx.kidCode).trim()) {
+                    saveSessionMemberId(modalCtx.id);
+                    setActiveMemberId(modalCtx.id);
+                    setActiveView('member');
+                    setParentUnlocked(false);
+                    if (window.location.hash) {
+                      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                    }
+                    setModal(null);
+                    toast(`Paired for ${modalCtx.name}!`, 'emerald');
+                  } else {
+                    setPairError('Oops! That PIN did not match. Try again or ask a parent.');
+                  }
+                }
+              }}
+              placeholder="••••"
+              className="w-full text-center text-2xl tracking-[0.5em] font-mono-num border border-slate-300 rounded-xl py-3 mb-2"
+            />
+            {pairError && <p className="text-xs font-semibold text-rose-600 mb-3">{pairError}</p>}
+            <button
+              onClick={() => {
+                if (String(inputVal).trim() === String(modalCtx.kidCode).trim()) {
+                  saveSessionMemberId(modalCtx.id);
+                  setActiveMemberId(modalCtx.id);
+                  setActiveView('member');
+                  setParentUnlocked(false);
+                  if (window.location.hash) {
+                    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                  }
+                  setModal(null);
+                  toast(`Paired for ${modalCtx.name}!`, 'emerald');
+                } else {
+                  setPairError('Oops! That PIN did not match. Try again or ask a parent.');
+                }
+              }}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm mt-1"
+            >
+              Unlock My Dashboard
+            </button>
           </div>
         </div>
       )}
