@@ -1,3 +1,6 @@
+## v3.10.1 (2026-12-24)
+- Fixed blank/unresponsive `<Select>` dropdowns in **Parent Hub**: the **Streak Bonus Rule** mode selector plus all 4 dropdowns in **Deposit to Vault or Open CD for Child** (`Child`, `Action`, `Plan`, `Fund From`).
+
 ## v3.10.0 (2026-12-24)
 - **Family Streak Bonus Rule:** One global setting bar in **Parent Hub → Chores & Assign** (`Every N approvals → Double Reward (+1×)` or `Fixed $ Bonus`).
 - **1-click 🔥 toggle per chore:** Opt specific chores into streak bonuses directly from the chore list without editing forms.

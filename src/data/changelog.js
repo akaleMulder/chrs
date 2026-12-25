@@ -1,5 +1,12 @@
 export const CHANGELOG = [
   {
+    version: '3.10.1',
+    date: '2026-12-24',
+    changes: [
+      'Fixed blank/unresponsive dropdowns in Parent Hub (Streak Bonus Rule mode selector plus all 4 dropdowns in Deposit to Vault / Open CD for Child) by passing <option> children and onChange={(e) => ...} to the native Select wrapper.',
+    ],
+  },
+  {
     version: '3.10.0',
     date: '2026-12-24',
     changes: [

@@ -876,12 +876,11 @@ export default function ParentHub({
                   <div className="w-44">
                     <Select
                       value={sr.mode || 'double'}
-                      onChange={(val) => onUpdateStreakRule?.({ mode: val })}
-                      options={[
-                        { value: 'double', label: 'Double Reward (+1×)' },
-                        { value: 'fixed', label: 'Fixed $ Bonus' },
-                      ]}
-                    />
+                      onChange={(e) => onUpdateStreakRule?.({ mode: e.target.value })}
+                    >
+                      <option value="double">Double Reward (+1×)</option>
+                      <option value="fixed">Fixed $ Bonus</option>
+                    </Select>
                   </div>
                   {(sr.mode || 'double') === 'fixed' && (
                     <div className="flex items-center gap-1">
@@ -1660,29 +1659,34 @@ export default function ParentHub({
                           <label className="block text-[11px] font-semibold text-slate-700 mb-1">Child</label>
                           <Select
                             value={selKid?.id || ''}
-                            onChange={(val) => { setParentActKidId(val); setParentActSource('wallet'); }}
-                            options={state.members.map((m) => ({ value: m.id, label: `${m.avatar} ${m.name}` }))}
-                          />
+                            onChange={(e) => { setParentActKidId(e.target.value); setParentActSource('wallet'); }}
+                          >
+                            {state.members.map((m) => (
+                              <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>
+                            ))}
+                          </Select>
                         </div>
                         <div>
                           <label className="block text-[11px] font-semibold text-slate-700 mb-1">Action</label>
                           <Select
                             value={parentActType}
-                            onChange={(val) => { setParentActType(val); if (val === 'vault') setParentActSource('wallet'); }}
-                            options={[
-                              { value: 'cd', label: 'Open Investment CD' },
-                              { value: 'vault', label: 'Move Wallet → Vault' },
-                            ]}
-                          />
+                            onChange={(e) => { const v = e.target.value; setParentActType(v); if (v === 'vault') setParentActSource('wallet'); }}
+                          >
+                            <option value="cd">Open Investment CD</option>
+                            <option value="vault">Move Wallet → Vault</option>
+                          </Select>
                         </div>
                         {parentActType === 'cd' ? (
                           <div>
                             <label className="block text-[11px] font-semibold text-slate-700 mb-1">Plan</label>
                             <Select
                               value={selPlan?.id || ''}
-                              onChange={setParentActPlanId}
-                              options={state.investmentOptions.map((p) => ({ value: p.id, label: `${p.title} (${p.rate}% / ${p.durationDays}d)` }))}
-                            />
+                              onChange={(e) => setParentActPlanId(e.target.value)}
+                            >
+                              {state.investmentOptions.map((p) => (
+                                <option key={p.id} value={p.id}>{p.title} ({p.rate}% / {p.durationDays}d)</option>
+                              ))}
+                            </Select>
                           </div>
                         ) : (
                           <div>
@@ -1697,13 +1701,14 @@ export default function ParentHub({
                             <label className="block text-[11px] font-semibold text-slate-700 mb-1">Fund From</label>
                             <Select
                               value={parentActSource}
-                              onChange={setParentActSource}
-                              options={[
-                                { value: 'wallet', label: `Wallet (${fmt(selKid?.balance || 0)})` },
-                                { value: 'vault', label: `The Vault (${fmt(selKid?.savings || 0)})` },
-                                ...goalSources.map((g) => ({ value: `goal:${g.id}`, label: `Goal: ${g.title} (${fmt(g.saved)})` })),
-                              ]}
-                            />
+                              onChange={(e) => setParentActSource(e.target.value)}
+                            >
+                              <option value="wallet">Wallet ({fmt(selKid?.balance || 0)})</option>
+                              <option value="vault">The Vault ({fmt(selKid?.savings || 0)})</option>
+                              {goalSources.map((g) => (
+                                <option key={g.id} value={`goal:${g.id}`}>Goal: {g.title} ({fmt(g.saved)})</option>
+                              ))}
+                            </Select>
                           </div>
                         )}
                         <div>
