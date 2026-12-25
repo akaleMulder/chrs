@@ -1,5 +1,16 @@
 export const CHANGELOG = [
   {
+    version: '3.11.0',
+    date: '2026-12-24',
+    changes: [
+      'Added Smart Due Reminders in Parent Hub -> Budget & Overview for weekly interest (7+ days) and daily/weekly chore resets with 1-click action buttons.',
+      'Upgraded Family Transaction Ledger with kid filter, type filter (incl. Streak Bonus & Quiz), search box, and Export CSV download.',
+      'Added Monthly Recap Archive saved automatically on Start New Month and displayed in Past Months Recap cards.',
+      'Added direct Move Out button on Kid Savings Goals to transfer funds back to The Vault or Spending Wallet.',
+      'Added a subtle Offline / Cloud Sync Paused banner when connectivity drops or sync fails.',
+    ],
+  },
+  {
     version: '3.10.2',
     date: '2026-12-24',
     changes: [

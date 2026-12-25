@@ -233,6 +233,9 @@ export default function ParentHub({
   const [parentActAmt, setParentActAmt] = useState('');
   const [streakTargetDraft, setStreakTargetDraft] = useState(null);
   const [streakAmtDraft, setStreakAmtDraft] = useState(null);
+  const [txKidFilter, setTxKidFilter] = useState('all');
+  const [txTypeFilter, setTxTypeFilter] = useState('all');
+  const [txQuery, setTxQuery] = useState('');
 
   const [newKidName, setNewKidName] = useState('');
   const [newKidAge, setNewKidAge] = useState('10');
@@ -492,6 +495,48 @@ export default function ParentHub({
 
       {tab === 'overview' && (
         <div className="space-y-4">
+          {(() => {
+            const daysSince = (iso) => {
+              if (!iso) return 999;
+              const diff = (new Date().setHours(0, 0, 0, 0) - new Date(iso + 'T00:00:00').setHours(0, 0, 0, 0)) / 86400000;
+              return Math.floor(diff);
+            };
+            const eligibleSavings = state.members.reduce((sum, m) => sum + (Number(m.savings) || 0) + (m.goals || []).reduce((gs, g) => gs + (Number(g.saved) || 0), 0), 0);
+            const interestDue = eligibleSavings > 0 && daysSince(state.lastInterestPaidAt) >= 7;
+            const dailyApproved = state.chores.filter((c) => c.frequency === 'Daily' && c.status === 'approved').length;
+            const dailyResetDue = dailyApproved > 0 && daysSince(state.lastDailyResetAt) >= 1;
+            const weeklyApproved = state.chores.filter((c) => c.frequency === 'Weekly' && (c.status === 'approved' || (c.weeklyDone || 0) > 0)).length;
+            const weeklyResetDue = weeklyApproved > 0 && daysSince(state.lastWeeklyResetAt) >= 7;
+            if (!interestDue && !dailyResetDue && !weeklyResetDue) return null;
+            return (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-amber-900">
+                  ⏰ Ready when you are:
+                  {interestDue ? ` Weekly interest (${state.lastInterestPaidAt ? `${daysSince(state.lastInterestPaidAt)}d ago` : 'not paid yet'})` : ''}
+                  {dailyResetDue ? ` · ${dailyApproved} daily chore${dailyApproved === 1 ? '' : 's'} to reset` : ''}
+                  {weeklyResetDue ? ` · ${weeklyApproved} weekly chore${weeklyApproved === 1 ? '' : 's'} to reset` : ''}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {interestDue && (
+                    <button onClick={onPayInterest} className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                      Pay Interest
+                    </button>
+                  )}
+                  {dailyResetDue && (
+                    <button onClick={() => onBulkResetChores('Daily')} className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+                      Reset Daily
+                    </button>
+                  )}
+                  {weeklyResetDue && (
+                    <button onClick={() => onBulkResetChores('Weekly')} className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+                      Reset Weekly
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           {unseenQuizMembers.length > 0 && (
             <div className="space-y-2">
               {unseenQuizMembers.map((m) => (
@@ -605,6 +650,29 @@ export default function ParentHub({
             );
           })}
         </div>
+        {Array.isArray(state.monthlyHistory) && state.monthlyHistory.length > 0 && (
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <h3 className="font-bold text-slate-900 text-sm mb-3">📅 Past Months Recap</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+              {state.monthlyHistory.slice(0, 6).map((snap) => (
+                <div key={snap.id} className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900">{snap.monthLabel}</span>
+                    <span className="font-mono-num font-extrabold text-emerald-700">{fmt(snap.totalEarned)}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 space-y-0.5">
+                    {(snap.byKid || []).map((k) => (
+                      <div key={k.id} className="flex justify-between">
+                        <span>{k.avatar} {k.name}</span>
+                        <span className="font-mono-num">{fmt(k.earned)} / {fmt(k.target)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         </div>
       )}
 
@@ -1800,28 +1868,92 @@ export default function ParentHub({
           </div>
 
           <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-            <h3 className="font-bold text-slate-900 mb-3">Family Transaction Ledger ({state.transactions.length})</h3>
-            {state.transactions.length === 0 ? (
-              <p className="text-xs text-slate-500">No transactions yet.</p>
-            ) : (
-              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                {state.transactions.slice(0, 25).map((t) => {
+            {(() => {
+              const filteredTx = state.transactions.filter((t) => {
+                if (txKidFilter !== 'all' && t.memberId !== txKidFilter) return false;
+                if (txTypeFilter !== 'all' && t.type !== txTypeFilter) return false;
+                if (txQuery.trim() && !(t.note || '').toLowerCase().includes(txQuery.trim().toLowerCase())) return false;
+                return true;
+              });
+              const exportCsv = () => {
+                const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                const rows = [['Date', 'Member', 'Type', 'Amount', 'Note'].map(esc).join(',')];
+                filteredTx.forEach((t) => {
                   const kid = state.members.find((m) => m.id === t.memberId);
-                  return (
-                    <div key={t.id} className="py-2 flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-bold text-indigo-700 mr-1.5">{kid ? kid.name : 'Family'}:</span>
-                        <span className="text-slate-800">{t.note}</span>
-                        <span className="text-slate-400 ml-2">{t.date}</span>
-                      </div>
-                      <span className={`font-mono-num font-bold ${t.amount >= 0 ? 'text-emerald-600' : 'text-slate-600'}`}>
-                        {t.amount >= 0 ? '+' : ''}{fmt(t.amount)}
-                      </span>
+                  rows.push([t.date, kid ? kid.name : 'Family', t.type, t.amount, t.note].map(esc).join(','));
+                });
+                const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `chrs-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              };
+              return (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h3 className="font-bold text-slate-900">
+                      Family Transaction Ledger ({filteredTx.length}{filteredTx.length !== state.transactions.length ? ` of ${state.transactions.length}` : ''})
+                    </h3>
+                    {filteredTx.length > 0 && (
+                      <button onClick={exportCsv} className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                        ⬇ Export CSV
+                      </button>
+                    )}
+                  </div>
+                  {state.transactions.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+                      <Select value={txKidFilter} onChange={(e) => setTxKidFilter(e.target.value)} className="text-xs py-1.5">
+                        <option value="all">All Kids</option>
+                        {state.members.map((m) => (
+                          <option key={m.id} value={m.id}>{m.avatar} {m.name}</option>
+                        ))}
+                      </Select>
+                      <Select value={txTypeFilter} onChange={(e) => setTxTypeFilter(e.target.value)} className="text-xs py-1.5">
+                        <option value="all">All Types</option>
+                        <option value="chore_payout">Chores</option>
+                        <option value="streak_bonus">Streak Bonus</option>
+                        <option value="interest">Interest</option>
+                        <option value="investment">Investments (CDs)</option>
+                        <option value="savings_transfer">Transfers</option>
+                        <option value="cash_out">Cash Out</option>
+                        <option value="adjustment">Adjustments</option>
+                        <option value="quiz_completed">Quiz</option>
+                      </Select>
+                      <input
+                        type="text"
+                        value={txQuery}
+                        onChange={(e) => setTxQuery(e.target.value)}
+                        placeholder="Search notes..."
+                        className="w-full border border-slate-300 bg-white rounded-xl px-3 py-1.5 text-xs"
+                      />
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  )}
+                  {filteredTx.length === 0 ? (
+                    <p className="text-xs text-slate-500">No matching transactions.</p>
+                  ) : (
+                    <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                      {filteredTx.slice(0, 100).map((t) => {
+                        const kid = state.members.find((m) => m.id === t.memberId);
+                        return (
+                          <div key={t.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                            <div className="min-w-0">
+                              <span className="font-bold text-indigo-700 mr-1.5">{kid ? kid.name : 'Family'}:</span>
+                              <span className="text-slate-800">{t.note}</span>
+                              <span className="text-slate-400 ml-2">{t.date}</span>
+                            </div>
+                            <span className={`font-mono-num font-bold shrink-0 ${t.amount >= 0 ? 'text-emerald-600' : 'text-slate-600'}`}>
+                              {t.amount >= 0 ? '+' : ''}{fmt(t.amount)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
       )}

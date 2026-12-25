@@ -1,3 +1,10 @@
+## v3.11.0 (2026-12-24)
+- **Smart Due Reminders:** Lightweight strip on **Parent Hub → Budget & Overview** when weekly interest (7+ days) or daily/weekly chore resets are ready, with 1-click buttons.
+- **Ledger Filtering & CSV Export:** Filter by kid, transaction type, or search note text, and download a CSV snapshot right from **Bank & Interest**.
+- **Monthly Recap Archive:** **Start New Month** now snapshots each child's totals into **Past Months Recap** cards (up to 12 months saved).
+- **Direct Goal Move Out:** Kids can move funds from any funded **Savings Goal** directly back to **The Vault** or **Spending Wallet**.
+- **Offline / Sync Banner:** Subtle top notice when offline or when cloud sync fails so users know changes are safely stored locally.
+
 ## v3.10.2 (2026-12-24)
 - Fixed `streakRule` prop routing so `KidDashboard` receives your live **Family Streak Bonus Rule** (previously attached to `TeenDashboard`).
 - Added smooth draft-string input handling for Streak `target` and `fixedAmount` fields in **Parent Hub → Chores & Assign**.

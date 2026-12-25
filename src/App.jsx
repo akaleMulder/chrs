@@ -76,6 +76,7 @@ export default function App() {
   const [proofUrl, setProofUrl] = useState(null);
   const [pairError, setPairError] = useState('');
   const [darkMode, setDarkMode] = useState(loadDarkMode);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
   const [toasts, setToasts] = useState([]);
   const [syncTick, setSyncTick] = useState(0);
   const [syncStatus, setSyncStatus] = useState(() => (getSupabaseConfig().source !== 'none' ? 'syncing' : 'local'));
@@ -557,6 +558,17 @@ export default function App() {
   const isTeenDark = activeView === 'member' && activeMember?.ageGroup === 'teen';
   const isDark = darkMode || isTeenDark;
   useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
     saveDarkMode(darkMode);
     document.documentElement.classList.toggle('chrs-dark', darkMode);
     document.body.classList.toggle('chrs-dark', darkMode);
@@ -582,6 +594,13 @@ export default function App() {
           setModal('notifs');
         }}
       />
+      {(!isOnline || syncStatus === 'error') && (
+        <div className="no-print bg-amber-50 border-b border-amber-200 text-amber-900 text-xs font-semibold text-center px-3 py-1.5">
+          {!isOnline
+            ? 'Offline — changes are saved on this device and will sync when you reconnect.'
+            : 'Cloud sync paused — changes are saved locally. Tap Sync in Parent Hub to retry.'}
+        </div>
+      )}
 
       <div className="no-print flex-1">
         {activeView === 'switcher' && (
@@ -742,6 +761,30 @@ export default function App() {
                 fire();
                 toast(`Congrats! "${g.title}" claimed!`, 'emerald');
               }}
+              onGoalWithdraw={(memberId, goalId, amt, dest = 'vault') => {
+                const m = state.members.find((x) => x.id === memberId);
+                const g = m?.goals?.find((item) => item.id === goalId);
+                if (!m || !g || isNaN(amt) || amt <= 0 || amt > g.saved) {
+                  toast('Enter a valid amount within this goal.', 'rose');
+                  return false;
+                }
+                const destLabel = dest === 'wallet' ? 'Spending Wallet' : 'The Vault';
+                setState((prev) => ({
+                  ...prev,
+                  members: prev.members.map((x) => {
+                    if (x.id !== memberId) return x;
+                    return {
+                      ...x,
+                      balance: dest === 'wallet' ? +(x.balance + amt).toFixed(2) : x.balance,
+                      savings: dest === 'vault' ? +(x.savings + amt).toFixed(2) : x.savings,
+                      goals: x.goals.map((item) => (item.id === goalId ? { ...item, saved: +(item.saved - amt).toFixed(2) } : item)),
+                    };
+                  }),
+                  transactions: [{ id: uid('t'), memberId, type: 'savings_transfer', amount: dest === 'wallet' ? amt : 0, note: `Moved from Goal "${g.title}" to ${destLabel}`, date: 'Just now' }, ...prev.transactions],
+                }));
+                toast(`Moved ${fmt(amt)} from "${g.title}" to ${destLabel}!`, 'emerald');
+                return true;
+              }}
               onVaultTransfer={handleVaultTransfer}
               onInvest={handleInvest}
               onRequestCashOut={(memberId, amt, reason) => {
@@ -868,8 +911,10 @@ export default function App() {
             onApproveChore={handleApproveChore}
             onRejectChore={(choreId) => { setModalCtx(state.chores.find((c) => c.id === choreId)); setInputVal(''); setModal('reject'); }}
             onUpdateChore={(choreId, patch) => {
+              const todayIso = new Date().toISOString().slice(0, 10);
               setState((prev) => ({
                 ...prev,
+                ...(freq === 'Daily' ? { lastDailyResetAt: todayIso } : { lastWeeklyResetAt: todayIso }),
                 chores: prev.chores.map((c) => {
                   if (c.id !== choreId) return c;
                   const r = patch.reward ?? c.reward;
@@ -1173,7 +1218,7 @@ export default function App() {
                 toast('No funds in Vault or Savings Goals to pay interest on yet.', 'amber');
                 return;
               }
-              setState((prev) => ({ ...prev, members, transactions: [...newTx, ...prev.transactions] }));
+              setState((prev) => ({ ...prev, lastInterestPaidAt: new Date().toISOString().slice(0, 10), members, transactions: [...newTx, ...prev.transactions] }));
               fire();
               toast(`Paid ${fmt(totalPaid)} in weekly interest!`, 'emerald');
             }}
@@ -1317,11 +1362,31 @@ export default function App() {
               toast(`Added ${name}!`, 'emerald');
             }}
             onStartNewMonth={() => {
-              setState((prev) => ({
-                ...prev,
-                members: prev.members.map((m) => ({ ...m, monthlyEarned: 0 })),
-                chores: prev.chores.map((c) => (c.status === 'approved' || (c.weeklyDone || 0) > 0 ? advanceRotation(c, { resetWeekly: true }) : c)),
-              }));
+              setState((prev) => {
+                const now = new Date();
+                const monthLabel = now.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+                const totalEarned = +prev.members.reduce((s, m) => s + (Number(m.monthlyEarned) || 0), 0).toFixed(2);
+                const snap = {
+                  id: uid('mh'),
+                  monthLabel,
+                  closedAt: now.toISOString().slice(0, 10),
+                  totalEarned,
+                  byKid: prev.members.map((m) => ({
+                    id: m.id,
+                    name: m.name,
+                    avatar: m.avatar,
+                    earned: +(Number(m.monthlyEarned) || 0).toFixed(2),
+                    target: Number(m.monthlyTarget) || 0,
+                  })),
+                };
+                const prevHist = Array.isArray(prev.monthlyHistory) ? prev.monthlyHistory : [];
+                return {
+                  ...prev,
+                  monthlyHistory: totalEarned > 0 ? [snap, ...prevHist].slice(0, 12) : prevHist,
+                  members: prev.members.map((m) => ({ ...m, monthlyEarned: 0 })),
+                  chores: prev.chores.map((c) => (c.status === 'approved' || (c.weeklyDone || 0) > 0 ? advanceRotation(c, { resetWeekly: true }) : c)),
+                };
+              });
               toast('Started a fresh month! Monthly progress reset & chores re-opened.', 'indigo');
             }}
             onImportState={(imported) => {

@@ -40,6 +40,7 @@ export default function KidDashboard({
   onRequestGoalChange,
   onDismissGoalRequest,
   onClaimGoal,
+  onGoalWithdraw,
   onVaultTransfer,
   onInvest,
   onRequestCashOut,
@@ -59,6 +60,9 @@ export default function KidDashboard({
   const [showCashOutModal, setShowCashOutModal] = useState(false);
   const [showNewGoalModal, setShowNewGoalModal] = useState(false);
   const [goalReqModal, setGoalReqModal] = useState(null); // { goal, action: 'edit' | 'delete' }
+  const [goalOutModal, setGoalOutModal] = useState(null); // goal object
+  const [goalOutAmt, setGoalOutAmt] = useState('');
+  const [goalOutDest, setGoalOutDest] = useState('vault');
   const [grTitle, setGrTitle] = useState('');
   const [grTarget, setGrTarget] = useState('20');
   const [grEmoji, setGrEmoji] = useState('🎯');
@@ -275,7 +279,18 @@ export default function KidDashboard({
                             + Add from Balance
                           </button>
                         )}
-                        <div className="flex items-center justify-end gap-3 mt-2.5 pt-2 border-t border-slate-100 text-[11px] font-semibold">
+                        <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-100 text-[11px] font-semibold">
+                          <div>
+                            {g.saved > 0 && onGoalWithdraw && (
+                              <button
+                                onClick={() => { setGoalOutModal(g); setGoalOutAmt(''); setGoalOutDest('vault'); }}
+                                className="text-indigo-600 hover:underline"
+                              >
+                                Move Out
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3">
                           <button
                             onClick={() => {
                               setGrTitle(g.title);
@@ -297,6 +312,7 @@ export default function KidDashboard({
                           >
                             Request Delete
                           </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -687,6 +703,54 @@ export default function KidDashboard({
       )}
 
       {/* Request Goal Edit / Delete Modal */}
+      {goalOutModal && (
+        <div onClick={() => setGoalOutModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-slate-900">Move from {goalOutModal.emoji} {goalOutModal.title}</h3>
+              <button onClick={() => setGoalOutModal(null)} className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+            </div>
+            <p className="text-xs text-slate-500">
+              Available in this goal: <strong className="font-mono-num text-slate-900">{fmt(goalOutModal.saved)}</strong>
+            </p>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Send To</label>
+              <Select value={goalOutDest} onChange={(e) => setGoalOutDest(e.target.value)}>
+                <option value="vault">The Vault (keeps earning interest)</option>
+                <option value="wallet">Spending Wallet (ready to spend)</option>
+              </Select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Amount ($)</label>
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                max={goalOutModal.saved}
+                value={goalOutAmt}
+                onChange={(e) => setGoalOutAmt(e.target.value)}
+                placeholder="5.00"
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono-num"
+              />
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setGoalOutModal(null)} className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+              <button
+                onClick={() => {
+                  const amt = parseFloat(goalOutAmt);
+                  if (onGoalWithdraw?.(member.id, goalOutModal.id, amt, goalOutDest)) {
+                    setGoalOutModal(null);
+                  }
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+              >
+                Move Money
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {goalReqModal && (
         <div onClick={() => setGoalReqModal(null)} className="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div onClick={(e) => e.stopPropagation()} className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6">
