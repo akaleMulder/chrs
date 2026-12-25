@@ -1,3 +1,8 @@
+## v3.12.0 (2026-12-25)
+- **99% Supabase egress reduction:** Background sync checks only `updated_at` (~60 bytes) via `fetchRemoteUpdatedAt()` and downloads full state only when something changed.
+- **Calmer polling & minimal pushes:** Changed background poll from `15s` → `5m` (30s focus throttle) and switched `pushRemoteState` to `Prefer: return=minimal`.
+- **Compressed photo proofs:** Resizes chore proof photos to max 480px JPEG (`q=0.55`, ~20–30 KB instead of multi-MB base64) and clears `proofUrl` automatically once approved.
+
 ## v3.11.0 (2026-12-24)
 - **Smart Due Reminders:** Lightweight strip on **Parent Hub → Budget & Overview** when weekly interest (7+ days) or daily/weekly chore resets are ready, with 1-click buttons.
 - **Ledger Filtering & CSV Export:** Filter by kid, transaction type, or search note text, and download a CSV snapshot right from **Bank & Interest**.

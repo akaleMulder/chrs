@@ -67,6 +67,26 @@ function getHeaders(apiKey) {
   return headers;
 }
 
+export async function fetchRemoteUpdatedAt() {
+  const cfg = getSupabaseConfig();
+  if (!cfg.url || !cfg.anonKey) return null;
+
+  const endpoint = `${cfg.url}/rest/v1/family_ledger_state?id=eq.${STATE_ROW_ID}&select=updated_at`;
+  const res = await fetch(endpoint, {
+    method: 'GET',
+    headers: getHeaders(cfg.anonKey),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Supabase check failed (${res.status})${errText ? `: ${errText.slice(0, 120)}` : ''}`);
+  }
+
+  const rows = await res.json();
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  return rows[0].updated_at || null;
+}
+
 export async function fetchRemoteState() {
   const cfg = getSupabaseConfig();
   if (!cfg.url || !cfg.anonKey) return null;
@@ -102,7 +122,7 @@ export async function pushRemoteState(state) {
     method: 'POST',
     headers: {
       ...getHeaders(cfg.anonKey),
-      Prefer: 'resolution=merge-duplicates,return=representation',
+      Prefer: 'resolution=merge-duplicates,return=minimal',
     },
     body: JSON.stringify({
       id: STATE_ROW_ID,

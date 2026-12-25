@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '3.12.0',
+    date: '2026-12-25',
+    changes: [
+      'Major Supabase egress reduction (~99%): added lightweight fetchRemoteUpdatedAt() check so background polls only download ~60 bytes unless data actually changed.',
+      'Slowed background polling from 15 seconds to 5 minutes (with 30s throttle on tab focus) and switched pushRemoteState to Prefer: return=minimal (0-byte echo).',
+      'Compressed uploaded photo proofs to max 480px JPEG (~20-30 KB instead of 2-5 MB raw base64) and automatically cleared proofUrl after approval.',
+    ],
+  },
+  {
     version: '3.11.0',
     date: '2026-12-24',
     changes: [

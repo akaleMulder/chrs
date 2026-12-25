@@ -10,6 +10,7 @@ import {
   getSupabaseConfig,
   saveSupabaseConfig,
   clearSupabaseConfig,
+  fetchRemoteUpdatedAt,
   fetchRemoteState,
   pushRemoteState,
   loadDarkMode,
@@ -85,6 +86,7 @@ export default function App() {
   const isApplyingRemoteRef = useRef(false);
   const initialPullDoneRef = useRef(false);
   const pushTimerRef = useRef(null);
+  const lastFocusCheckRef = useRef(0);
   const lastRemoteUpdatedAtRef = useRef(null);
   const stateRef = useRef(state);
 
@@ -103,6 +105,15 @@ export default function App() {
     }
     try {
       if (!silent) setSyncStatus('syncing');
+      if (!force && lastRemoteUpdatedAtRef.current) {
+        const remoteTs = await fetchRemoteUpdatedAt();
+        if (remoteTs && remoteTs === lastRemoteUpdatedAtRef.current) {
+          setSyncStatus('synced');
+          setSyncError('');
+          initialPullDoneRef.current = true;
+          return;
+        }
+      }
       const remote = await fetchRemoteState();
       if (!remote) {
         // First connection — seed cloud with this device's current state
@@ -193,9 +204,11 @@ export default function App() {
     pullFromCloud({ silent: false, force: false });
 
     const onFocusOrVisible = () => {
-      if (document.visibilityState === 'visible') {
-        pullFromCloud({ silent: true, force: false });
-      }
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastFocusCheckRef.current < 30000) return;
+      lastFocusCheckRef.current = now;
+      pullFromCloud({ silent: true, force: false });
     };
     window.addEventListener('focus', onFocusOrVisible);
     document.addEventListener('visibilitychange', onFocusOrVisible);
@@ -203,7 +216,7 @@ export default function App() {
       if (document.visibilityState === 'visible') {
         pullFromCloud({ silent: true, force: false });
       }
-    }, 15000);
+    }, 300000);
 
     return () => {
       window.removeEventListener('focus', onFocusOrVisible);
@@ -398,7 +411,7 @@ export default function App() {
             const rotated = isRot ? advanceRotation(c) : { ...c, status: 'open', proofUrl: null, rejectionReason: '' };
             return { ...rotated, weeklyDone: nextDone, streak: nextStreak };
           }
-          return { ...c, weeklyDone: limit > 1 ? nextDone : c.weeklyDone, status: 'approved', streak: nextStreak };
+          return { ...c, weeklyDone: limit > 1 ? nextDone : c.weeklyDone, status: 'approved', proofUrl: null, streak: nextStreak };
         }),
         members: prev.members.map((m) =>
           m.id === chore.assignedTo
@@ -1556,7 +1569,7 @@ export default function App() {
             <div className="flex items-start justify-between gap-2 mb-2"><h3 className="text-lg font-bold">📸 Photo Proof Required</h3><button onClick={() => setModal(null)} aria-label="Close" className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 font-bold flex items-center justify-center shrink-0">✕</button></div>
             <p className="text-sm text-slate-600 mb-4">Upload a photo showing <strong>{modalCtx.title}</strong> is complete.</p>
             <label className="block border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-emerald-500 mb-4">
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const reader = new FileReader(); reader.onload = () => setProofUrl(reader.result); reader.readAsDataURL(f); }} />
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const reader = new FileReader(); reader.onload = () => { const img = new Image(); img.onload = () => { const maxW = 480; const scale = Math.min(1, maxW / (img.width || maxW)); const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round((img.width || maxW) * scale)); canvas.height = Math.max(1, Math.round((img.height || maxW) * scale)); canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height); setProofUrl(canvas.toDataURL('image/jpeg', 0.55)); }; img.src = reader.result; }; reader.readAsDataURL(f); }} />
               {proofUrl ? <img src={proofUrl} alt="Preview" className="max-h-40 mx-auto rounded-lg" /> : <span className="text-sm text-slate-500">Tap to choose a photo</span>}
             </label>
             <div className="flex gap-2">
