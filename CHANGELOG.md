@@ -1,3 +1,9 @@
+## v3.10.0 (2026-12-24)
+- **Family Streak Bonus Rule:** One global setting bar in **Parent Hub → Chores & Assign** (`Every N approvals → Double Reward (+1×)` or `Fixed $ Bonus`).
+- **1-click 🔥 toggle per chore:** Opt specific chores into streak bonuses directly from the chore list without editing forms.
+- **Undo-safe bonus payouts:** Fires automatically on approval (including Auto-Approve), logs a separate `streak_bonus` ledger entry, and rolls back cleanly on **Undo**.
+- **Kid progress badges:** Enabled chores display `🔥 3/5` and light up **`🔥 Next = +$X.XX!`** when one approval away.
+
 ## v3.9.1 (2026-12-24)
 - **Critical sync fix:** Reset `pushTimerRef.current = null` when the 700ms debounce fires so silent background Supabase pulls continue running after edits.
 - **Full Night Mode coverage:** Added dark-mode overrides for Learning Hub pastel gradient cards, Parent Hub **Edit Plan** (`bg-indigo-50/70`), assigned chore tint (`bg-emerald-50/40`), `bg-sky-50`, and SuperAdmin `bg-violet-100`.

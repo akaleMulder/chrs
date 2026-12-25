@@ -362,7 +362,7 @@ export default function App() {
   const handleApproveChore = (choreId) => {
     const chore = state.chores.find((c) => c.id === choreId);
     if (!chore) return;
-    const txId = `t-${Date.now()}`;
+    const txId = uid('t');
     const limit = chore.frequency === 'Weekly' && chore.weeklyLimit > 1 ? chore.weeklyLimit : 1;
     const nextDone = (chore.weeklyDone || 0) + 1;
     const hitCap = nextDone >= limit;
@@ -370,34 +370,52 @@ export default function App() {
     const prevWeeklyDone = chore.weeklyDone || 0;
     const prevAssignedTo = chore.assignedTo;
     const prevRotationIndex = chore.rotationIndex || 0;
+    const nextStreak = (chore.streak || 0) + 1;
+    const rule = state.streakRule || { target: 5, mode: 'double', fixedAmount: 1 };
+    const streakTarget = Math.max(2, parseInt(rule.target, 10) || 5);
+    const bonusEarned =
+      chore.streakBonusEnabled && nextStreak % streakTarget === 0
+        ? +(rule.mode === 'fixed' ? (Number(rule.fixedAmount) || 0) : (Number(chore.reward) || 0)).toFixed(2)
+        : 0;
+    const bonusTxId = bonusEarned > 0 ? uid('tb') : null;
+    const totalPaid = +(chore.reward + bonusEarned).toFixed(2);
 
     setState((prev) => {
       const kid = prev.members.find((m) => m.id === chore.assignedTo);
+      const newTx = [];
+      if (bonusEarned > 0 && kid) {
+        newTx.push({ id: bonusTxId, memberId: kid.id, type: 'streak_bonus', amount: bonusEarned, note: `🔥 Streak Bonus (${nextStreak}x): ${chore.title}`, date: 'Just now' });
+      }
+      if (chore.reward > 0 && kid) {
+        newTx.push({ id: txId, memberId: kid.id, type: 'chore_payout', amount: chore.reward, note: `Approved: ${chore.title}${limit > 1 ? ` (${nextDone}/${limit})` : ''}`, date: 'Just now' });
+      }
       return {
         ...prev,
         chores: prev.chores.map((c) => {
           if (c.id !== choreId) return c;
           if (!hitCap) {
             const rotated = isRot ? advanceRotation(c) : { ...c, status: 'open', proofUrl: null, rejectionReason: '' };
-            return { ...rotated, weeklyDone: nextDone, streak: (c.streak || 0) + 1 };
+            return { ...rotated, weeklyDone: nextDone, streak: nextStreak };
           }
-          return { ...c, weeklyDone: limit > 1 ? nextDone : c.weeklyDone, status: 'approved', streak: (c.streak || 0) + 1 };
+          return { ...c, weeklyDone: limit > 1 ? nextDone : c.weeklyDone, status: 'approved', streak: nextStreak };
         }),
         members: prev.members.map((m) =>
           m.id === chore.assignedTo
-            ? { ...m, balance: +(m.balance + chore.reward).toFixed(2), monthlyEarned: +(m.monthlyEarned + chore.reward).toFixed(2), creditScore: m.ageGroup === 'teen' ? Math.min(850, m.creditScore + 5) : m.creditScore }
+            ? { ...m, balance: +(m.balance + totalPaid).toFixed(2), monthlyEarned: +(m.monthlyEarned + totalPaid).toFixed(2), creditScore: m.ageGroup === 'teen' ? Math.min(850, m.creditScore + 5) : m.creditScore }
             : m
         ),
-        transactions: chore.reward > 0 && kid ? [{ id: txId, memberId: kid.id, type: 'chore_payout', amount: chore.reward, note: `Approved: ${chore.title}${limit > 1 ? ` (${nextDone}/${limit})` : ''}`, date: 'Just now' }, ...prev.transactions] : prev.transactions,
+        transactions: newTx.length > 0 ? [...newTx, ...prev.transactions] : prev.transactions,
       };
     });
-    setUndoData({ choreId, memberId: chore.assignedTo, amount: chore.reward, txId, prevWeeklyDone, prevAssignedTo, prevRotationIndex });
+    setUndoData({ choreId, memberId: chore.assignedTo, amount: totalPaid, txId, bonusTxId, prevWeeklyDone, prevAssignedTo, prevRotationIndex });
     setTimeout(() => setUndoData(null), 5000);
     fire();
     toast(
-      limit > 1
-        ? `Approved (${nextDone}/${limit} this week) & paid ${fmt(chore.reward)}!`
-        : `Approved & paid ${fmt(chore.reward)}!`,
+      bonusEarned > 0
+        ? `🔥 STREAK BONUS! Paid ${fmt(chore.reward)} + ${fmt(bonusEarned)} bonus!`
+        : limit > 1
+          ? `Approved (${nextDone}/${limit} this week) & paid ${fmt(chore.reward)}!`
+          : `Approved & paid ${fmt(chore.reward)}!`,
       'emerald'
     );
   };
@@ -428,7 +446,7 @@ export default function App() {
             }
           : m
       ),
-      transactions: prev.transactions.filter((t) => t.id !== undoData.txId),
+      transactions: prev.transactions.filter((t) => t.id !== undoData.txId && t.id !== undoData.bonusTxId),
     }));
     setUndoData(null);
     toast('Approval undone.', 'indigo');
@@ -587,6 +605,7 @@ export default function App() {
               transactions={state.transactions}
               moneyTips={state.moneyTips}
               weeklyInterestRate={state.weeklyInterestRate}
+              streakRule={state.streakRule || { target: 5, mode: 'double', fixedAmount: 1 }}
               onCompleteChore={handleCompleteChore}
               onUpdateSplit={(memberId, key, val) => {
                 setState((prev) => ({
@@ -1129,6 +1148,7 @@ export default function App() {
               }));
               toast(`Loaded ${toAdd.length} starter chore(s) for ${kid ? kid.name : 'child'}!`, 'emerald');
             }}
+            onUpdateStreakRule={(patch) => setState((prev) => ({ ...prev, streakRule: { target: 5, mode: 'double', fixedAmount: 1, ...(prev.streakRule || {}), ...patch } }))}
             onSetInterestRate={(val) => setState((prev) => ({ ...prev, weeklyInterestRate: val }))}
             onPayInterest={() => {
               const rate = state.weeklyInterestRate / 100;

@@ -1,5 +1,15 @@
 export const CHANGELOG = [
   {
+    version: '3.10.0',
+    date: '2026-12-24',
+    changes: [
+      'Added Family Streak Bonus Rule in Parent Hub -> Chores & Assign: set one global milestone (default every 5 approvals) and choose Double Reward (+1x) or a Fixed $ Bonus.',
+      'Added a 1-click 🔥 toggle on every chore chip to opt specific chores in without cluttering chore forms.',
+      'Approving a bonused chore automatically pays the extra reward, logs a separate streak_bonus ledger entry, shows a celebration toast, and supports clean Undo rollback.',
+      'Kid chore cards now show live progress pills (e.g. 🔥 3/5 and 🔥 Next = +$X.XX!).',
+    ],
+  },
+  {
     version: '3.9.1',
     date: '2026-12-24',
     changes: [

@@ -31,6 +31,7 @@ export default function KidDashboard({
   investments,
   payoutRequests,
   weeklyInterestRate,
+  streakRule = { target: 5, mode: 'double', fixedAmount: 1 },
   onCompleteChore,
   onSuggestChore,
   onDismissSuggestion,
@@ -373,11 +374,24 @@ export default function KidDashboard({
                                   ⇄ Your Turn
                                 </span>
                               )}
-                              {c.streak > 0 && (
+                              {c.streakBonusEnabled ? (() => {
+                                const target = Math.max(2, parseInt(streakRule?.target, 10) || 5);
+                                const prog = (c.streak || 0) % target;
+                                const isNext = prog === target - 1;
+                                const bonusAmt = streakRule?.mode === 'fixed' ? (Number(streakRule?.fixedAmount) || 0) : (Number(c.reward) || 0);
+                                return (
+                                  <span
+                                    title={`Earn +${fmt(bonusAmt)} extra every ${target} approvals!`}
+                                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${isNext ? 'bg-amber-200 text-amber-900' : 'bg-orange-100 text-orange-700'}`}
+                                  >
+                                    {isNext ? `🔥 Next = +${fmt(bonusAmt)}!` : `🔥 ${prog}/${target}`}
+                                  </span>
+                                );
+                              })() : c.streak > 0 ? (
                                 <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700">
                                   🔥 {c.streak}x
                                 </span>
-                              )}
+                              ) : null}
                               <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
                             </div>
                           </div>

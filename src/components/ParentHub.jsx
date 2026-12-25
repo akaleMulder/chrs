@@ -146,6 +146,7 @@ export default function ParentHub({
   onAddChore,
   onLoadPack,
   onPayInterest,
+  onUpdateStreakRule,
   onSetInterestRate,
   onCreatePlan,
   onUpdatePlan,
@@ -843,6 +844,65 @@ export default function ParentHub({
 
       {tab === 'chores' && (
         <div className="space-y-4">
+          {(() => {
+            const sr = state.streakRule || { target: 5, mode: 'double', fixedAmount: 1 };
+            const enabledCount = state.chores.filter((c) => c.streakBonusEnabled).length;
+            return (
+              <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+                <div>
+                  <div className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <span>🔥 Family Streak Bonus Rule</span>
+                    <span className="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold">{enabledCount} enabled</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    Tap the <strong>🔥</strong> button on any chore below to opt it in. Streaks never wipe on missed days or Vacation Mode.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <span className="font-semibold text-slate-700">Every</span>
+                  <input
+                    type="number"
+                    min="2"
+                    max="30"
+                    step="1"
+                    value={sr.target ?? 5}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      if (!isNaN(v) && v >= 2 && v <= 30) onUpdateStreakRule?.({ target: v });
+                    }}
+                    className="w-14 border border-orange-200 bg-white rounded-lg px-2 py-1.5 text-xs font-mono-num font-bold text-center"
+                  />
+                  <span className="font-semibold text-slate-700">approvals →</span>
+                  <div className="w-44">
+                    <Select
+                      value={sr.mode || 'double'}
+                      onChange={(val) => onUpdateStreakRule?.({ mode: val })}
+                      options={[
+                        { value: 'double', label: 'Double Reward (+1×)' },
+                        { value: 'fixed', label: 'Fixed $ Bonus' },
+                      ]}
+                    />
+                  </div>
+                  {(sr.mode || 'double') === 'fixed' && (
+                    <div className="flex items-center gap-1">
+                      <span className="font-bold text-slate-700">+$</span>
+                      <input
+                        type="number"
+                        min="0.1"
+                        step="0.25"
+                        value={sr.fixedAmount ?? 1}
+                        onChange={(e) => {
+                          const v = parseFloat(e.target.value);
+                          if (!isNaN(v) && v >= 0) onUpdateStreakRule?.({ fixedAmount: v });
+                        }}
+                        className="w-20 border border-orange-200 bg-white rounded-lg px-2 py-1.5 text-xs font-mono-num font-bold"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
           {/* Monetary Value Summary Bar */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
@@ -1093,7 +1153,17 @@ export default function ParentHub({
                               {isRot && <span className="text-[10px] font-bold text-purple-700">Turn:</span>}
                               <span>{kid ? kid.avatar : '👤'}</span>
                               <span className="font-semibold text-slate-800">{kid ? kid.name : ''}</span>
-                              {c.streak > 0 && <span className="text-orange-600 font-bold text-[10px]">🔥{c.streak}</span>}
+                              <button
+                                onClick={() => onUpdateChore(c.id, { streakBonusEnabled: !c.streakBonusEnabled })}
+                                title={c.streakBonusEnabled ? 'Streak Bonus ON (click to turn off)' : 'Enable Streak Bonus for this chore'}
+                                className={`px-1.5 py-0.5 rounded font-bold text-[10px] transition ${
+                                  c.streakBonusEnabled
+                                    ? 'bg-orange-100 text-orange-700 ring-1 ring-orange-300'
+                                    : 'bg-slate-100 text-slate-400 hover:text-orange-600'
+                                }`}
+                              >
+                                🔥{c.streak > 0 ? c.streak : ''}
+                              </button>
                               {c.frequency === 'Weekly' && c.weeklyLimit > 1 && (
                                 <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono-num font-bold text-[10px]">
                                   {c.weeklyDone || 0}/{c.weeklyLimit}
