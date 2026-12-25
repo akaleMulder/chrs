@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '3.10.2',
+    date: '2026-12-24',
+    changes: [
+      'Fixed streakRule prop routing: passed streakRule to KidDashboard instead of TeenDashboard so kid chore progress pills always reflect your live Family Streak Bonus Rule.',
+      'Improved Streak target and fixed bonus input typing using draft string state so parents can cleanly backspace and enter new numbers.',
+      'Added Night Mode overrides for .text-orange-600 and .ring-orange-300.',
+    ],
+  },
+  {
     version: '3.10.1',
     date: '2026-12-24',
     changes: [

@@ -231,6 +231,8 @@ export default function ParentHub({
   const [parentActPlanId, setParentActPlanId] = useState('');
   const [parentActSource, setParentActSource] = useState('wallet');
   const [parentActAmt, setParentActAmt] = useState('');
+  const [streakTargetDraft, setStreakTargetDraft] = useState(null);
+  const [streakAmtDraft, setStreakAmtDraft] = useState(null);
 
   const [newKidName, setNewKidName] = useState('');
   const [newKidAge, setNewKidAge] = useState('10');
@@ -865,10 +867,20 @@ export default function ParentHub({
                     min="2"
                     max="30"
                     step="1"
-                    value={sr.target ?? 5}
+                    value={streakTargetDraft !== null ? streakTargetDraft : String(sr.target ?? 5)}
                     onChange={(e) => {
-                      const v = parseInt(e.target.value, 10);
+                      const raw = e.target.value;
+                      setStreakTargetDraft(raw);
+                      const v = parseInt(raw, 10);
                       if (!isNaN(v) && v >= 2 && v <= 30) onUpdateStreakRule?.({ target: v });
+                    }}
+                    onBlur={() => {
+                      const v = parseInt(streakTargetDraft, 10);
+                      if (!isNaN(v)) {
+                        const clamped = Math.min(30, Math.max(2, v));
+                        onUpdateStreakRule?.({ target: clamped });
+                      }
+                      setStreakTargetDraft(null);
                     }}
                     className="w-14 border border-orange-200 bg-white rounded-lg px-2 py-1.5 text-xs font-mono-num font-bold text-center"
                   />
@@ -889,10 +901,18 @@ export default function ParentHub({
                         type="number"
                         min="0.1"
                         step="0.25"
-                        value={sr.fixedAmount ?? 1}
+                        value={streakAmtDraft !== null ? streakAmtDraft : String(sr.fixedAmount ?? 1)}
                         onChange={(e) => {
-                          const v = parseFloat(e.target.value);
+                          const raw = e.target.value;
+                          setStreakAmtDraft(raw);
+                          if (raw === '' || raw === '.') return;
+                          const v = parseFloat(raw);
                           if (!isNaN(v) && v >= 0) onUpdateStreakRule?.({ fixedAmount: v });
+                        }}
+                        onBlur={() => {
+                          const v = parseFloat(streakAmtDraft);
+                          if (!isNaN(v) && v >= 0) onUpdateStreakRule?.({ fixedAmount: v });
+                          setStreakAmtDraft(null);
                         }}
                         className="w-20 border border-orange-200 bg-white rounded-lg px-2 py-1.5 text-xs font-mono-num font-bold"
                       />

@@ -1,3 +1,8 @@
+## v3.10.2 (2026-12-24)
+- Fixed `streakRule` prop routing so `KidDashboard` receives your live **Family Streak Bonus Rule** (previously attached to `TeenDashboard`).
+- Added smooth draft-string input handling for Streak `target` and `fixedAmount` fields in **Parent Hub → Chores & Assign**.
+- Added Night Mode overrides for `.text-orange-600` and `.ring-orange-300`.
+
 ## v3.10.1 (2026-12-24)
 - Fixed blank/unresponsive `<Select>` dropdowns in **Parent Hub**: the **Streak Bonus Rule** mode selector plus all 4 dropdowns in **Deposit to Vault or Open CD for Child** (`Child`, `Action`, `Plan`, `Fund From`).
 

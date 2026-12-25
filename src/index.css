@@ -262,8 +262,13 @@ body.chrs-dark,
   color: #fef3c7 !important;
 }
 
-.chrs-dark .text-orange-700 {
+.chrs-dark .text-orange-700,
+.chrs-dark .text-orange-600 {
   color: #fdba74 !important;
+}
+
+.chrs-dark .ring-orange-300 {
+  --tw-ring-color: #fb923c !important;
 }
 
 .chrs-dark .text-blue-800 {

@@ -605,7 +605,6 @@ export default function App() {
               transactions={state.transactions}
               moneyTips={state.moneyTips}
               weeklyInterestRate={state.weeklyInterestRate}
-              streakRule={state.streakRule || { target: 5, mode: 'double', fixedAmount: 1 }}
               onCompleteChore={handleCompleteChore}
               onUpdateSplit={(memberId, key, val) => {
                 setState((prev) => ({
@@ -667,6 +666,7 @@ export default function App() {
               investments={state.investments}
               payoutRequests={state.payoutRequests}
               weeklyInterestRate={state.weeklyInterestRate}
+              streakRule={state.streakRule || { target: 5, mode: 'double', fixedAmount: 1 }}
               onCompleteChore={handleCompleteChore}
               onSuggestChore={(memberId, { title, suggestedReward, frequency, note }) => {
                 const kid = state.members.find((m) => m.id === memberId);
